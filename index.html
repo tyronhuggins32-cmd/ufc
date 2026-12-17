@@ -137,11 +137,11 @@ backfist:{name:'BACKFIST',duration:.78,impact:.38,arm:0,shoulder:[-.1,.5,-2.15],
 spinningKick:{name:'SPIN KICK',duration:1.05,impact:.56,leg:0,hip:[-1.15,-.2,-1.65],knee:[.2,0,0],torso:-1.2,spin:1.35,damage:14,reach:1.9}
 };
 function toast(t){const el=document.querySelector('#toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,850)}
-function attack(f,key){if(!active||f.attack||f.stun>0)return;const def=attackDefs[key];if(!def)return;f.attack={key,def,hit:false};f.attackTime=0;toast((f===selected?'YOU: ':'CPU: ')+def.name)}
+function attack(f,key){if(!active||f.attack||f.stun>0||f.ragdoll>0)return;const def=attackDefs[key];if(!def)return;f.attack={key,def,hit:false};f.attackTime=0;toast((f===selected?'YOU: ':'CPU: ')+def.name)}
 function switchFighter(){selected=selected===red?blue:red;document.querySelector('#status').textContent='CONTROLLING '+selected.team.toUpperCase();toast(selected.team.toUpperCase()+' FIGHTER')}
 document.querySelector('#switch').onclick=switchFighter;
 document.querySelector('#start').onclick=()=>{active=!active;document.querySelector('#start').textContent=active?'PAUSE':'RESUME';document.querySelector('#status').textContent=active?'LIVE • '+selected.team.toUpperCase()+' PLAYER':'PAUSED';if(active)toast('FIGHT!')};
-document.querySelector('#reset').onclick=()=>{for(const f of [red,blue]){f.hp=100;f.stun=0;f.attack=null;f.root.position.set(f.baseX,0,0);f.root.rotation.y=f.baseYaw}active=false;document.querySelector('#start').textContent='START FIGHT';document.querySelector('#status').textContent='READY • RED PLAYER';selected=red;toast('RESET')};
+document.querySelector('#reset').onclick=()=>{for(const f of [red,blue]){f.hp=100;f.stun=0;f.ragdoll=0;f.velocity.set(0,0,0);f.angularVelocity=0;f.attack=null;f.root.position.set(f.baseX,0,0);f.root.rotation.set(0,f.baseYaw,0);resetPose(f)}active=false;document.querySelector('#start').textContent='START FIGHT';document.querySelector('#status').textContent='READY • RED PLAYER';selected=red;toast('RESET')};
 document.querySelectorAll('.attack').forEach(b=>b.addEventListener('click',()=>attack(selected,b.dataset.attack)));
 const keyAttack={'1':'jab','2':'cross','3':'leadHook','4':'rearHook','5':'uppercut','6':'bodyShot','7':'overhand','8':'frontKick','9':'roundKick','0':'knee','-':'backfist','=':'spinningKick'};
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(keyAttack[e.key])attack(selected,keyAttack[e.key]);if(e.key==='Tab'){e.preventDefault();switchFighter()}});
@@ -157,7 +157,24 @@ function moveFighter(f,dt,isPlayer){if(f.stun>0||f.ragdoll>0)returnlet mx=0,mz=0
 if(f.attack){mx*=.2;mz*=.2}const len=Math.hypot(mx,mz);if(len>0){mx/=Math.max(1,len);mz/=Math.max(1,len);f.root.position.x+=mx*dt*2.6;f.root.position.z+=mz*dt*2.2;f.root.rotation.y=THREE.MathUtils.damp(f.root.rotation.y,Math.atan2(-mx,-mz),dt,8);f.hips.rotation.z=Math.sin(elapsed*11)*.045;f.legs[0].thigh.rotation.x=Math.sin(elapsed*10)*.28;f.legs[1].thigh.rotation.x=-Math.sin(elapsed*10)*.28}else if(!f.attack)resetPose(f);f.root.position.x=THREE.MathUtils.clamp(f.root.position.x,-4.4,4.4);f.root.position.z=THREE.MathUtils.clamp(f.root.position.z,-3.9,3.9)}
 let theta=.28,phi=.34,dist=11.8,down=false,lastX=0,lastY=0;function cameraUpdate(){camera.position.set(Math.sin(theta)*Math.cos(phi)*dist,Math.sin(phi)*dist+1,Math.cos(theta)*Math.cos(phi)*dist);camera.lookAt(0,1.12,0)}cameraUpdate();
 renderer.domElement.addEventListener('pointerdown',e=>{down=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>down=false);renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;theta-=(e.clientX-lastX)*.008;phi=THREE.MathUtils.clamp(phi+(e.clientY-lastY)*.006,.12,1.15);lastX=e.clientX;lastY=e.clientY;cameraUpdate()});renderer.domElement.addEventListener('wheel',e=>{dist=THREE.MathUtils.clamp(dist+e.deltaY*.015,9,25);cameraUpdate()});
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;if(active){moveFighter(selected,dt,true);moveFighter(selected===red?blue:red,dt,false);animateAttack(red,dt);animateAttack(blue,dt)}else{if(red.flash>0)red.flash-=dt;if(blue.flash>0)blue.flash-=dt}
+function updateRagdoll(f,dt){
+ if(f.ragdoll>0){
+  f.ragdoll=Math.max(0,f.ragdoll-dt);
+  f.velocity.y-=9.8*dt;f.root.position.addScaledVector(f.velocity,dt);f.velocity.multiplyScalar(Math.pow(.12,dt));
+  if(f.root.position.y<0){f.root.position.y=0;if(f.velocity.y<0)f.velocity.y*=-.18;f.velocity.x*=.72;f.velocity.z*=.72}
+  const fall=smooth(Math.min(1,(.95-f.ragdoll)/.2));
+  const recover=smooth(Math.max(0,1-f.ragdoll/.4));
+  f.root.rotation.z=THREE.MathUtils.damp(f.root.rotation.z,(f.angularVelocity>=0?-1:1)*fall*.92*(1-recover),dt,5);
+  f.root.rotation.x=THREE.MathUtils.damp(f.root.rotation.x,fall*.28*(1-recover),dt,5);
+  f.torso.rotation.x=THREE.MathUtils.damp(f.torso.rotation.x,-fall*.38,dt,4);
+  f.head.rotation.x=THREE.MathUtils.damp(f.head.rotation.x,fall*.22,dt,4);
+  for(const a of f.arms){a.shoulder.rotation.z=THREE.MathUtils.damp(a.shoulder.rotation.z,a.side*(.7+fall*.9),dt,4);a.shoulder.rotation.x=THREE.MathUtils.damp(a.shoulder.rotation.x,-.6+fall*.5,dt,4);a.elbow.rotation.x=THREE.MathUtils.damp(a.elbow.rotation.x,-1.15+Math.sin(elapsed*17+a.side)*.25,dt,4)}
+  for(const l of f.legs){l.thigh.rotation.x=THREE.MathUtils.damp(l.thigh.rotation.x,l.side*.4+fall*.65,dt,4);l.knee.rotation.x=THREE.MathUtils.damp(l.knee.rotation.x,.85+fall*.55,dt,4)}
+  if(f.ragdoll<.02){f.ragdoll=0;f.root.position.y=0;f.root.rotation.set(0,f.root.rotation.y,0);f.velocity.set(0,0,0);f.angularVelocity=0;f.stun=0;resetPose(f)}
+ }else if(f.stun>0){f.stun=Math.max(0,f.stun-dt)}
+ if(f.flash>0)f.flash=Math.max(0,f.flash-dt);
+}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;if(active){moveFighter(selected,dt,true);moveFighter(selected===red?blue:red,dt,false);animateAttack(red,dt);animateAttack(blue,dt)}updateRagdoll(red,dt);updateRagdoll(blue,dt)
 for(const f of [red,blue]){if(f.flash>0){f.root.traverse(o=>{if(o.isMesh&&o.material.emissive){o.material.emissive.setHex(0x55100a)}})}else f.root.traverse(o=>{if(o.isMesh&&o.material.emissive)o.material.emissive.setHex(0x000000)})}
 document.querySelector('#redbar').style.width=red.hp+'%';document.querySelector('#bluebar').style.width=blue.hp+'%';renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
