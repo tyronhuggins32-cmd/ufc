@@ -13,12 +13,20 @@ header{display:flex;justify-content:space-between;align-items:flex-start;gap:10p
 .attack{padding:10px 5px;font-size:9px;min-height:43px;background:#17231edb;backdrop-filter:blur(8px)}.attack:active,.actions button:active,.move:active{transform:scale(.95);background:#a93c2c}
 #movePad{position:fixed;left:15px;bottom:82px;display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:5px;pointer-events:auto}.move{border:1px solid #ffffff55;border-radius:11px;background:#17231edb;color:white;font-weight:900;font-size:16px;touch-action:none}.move[data-dir="up"]{grid-column:2}.move[data-dir="left"]{grid-column:1;grid-row:2}.move[data-dir="down"]{grid-column:2;grid-row:2}.move[data-dir="right"]{grid-column:3;grid-row:2}
 #toast{position:fixed;top:28%;left:50%;transform:translateX(-50%);font-size:clamp(22px,5vw,44px);font-weight:1000;letter-spacing:.12em;text-shadow:0 4px 18px #000;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
-@media(max-width:650px){#hud{padding:10px}#attackPanel{right:9px;width:150px;gap:4px;top:auto;bottom:150px;transform:none}.attack{font-size:8px;min-height:37px;padding:6px 2px}#movePad{left:9px;bottom:55px;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(2,38px)}.move{font-size:14px}.hint{display:none}.actions button{padding:10px;font-size:9px}.fighterStat{width:42%}}
+@media(max-width:650px){
+ #hud{padding:10px}header{align-items:center}.brand{font-size:15px}.sub{font-size:7px;letter-spacing:.13em}.pill{font-size:8px;padding:8px}
+ #fighters{margin-top:8px}.fighterStat{width:42%}.fighterName{font-size:8px;letter-spacing:.08em}
+ #attackPanel{right:8px;width:142px;gap:4px;top:49%;bottom:auto;transform:translateY(-20%)}
+ .attack{font-size:8px;min-height:35px;padding:5px 2px;border-radius:8px}
+ #movePad{left:9px;bottom:64px;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(2,38px)}.move{font-size:14px}
+ .hint{display:none}.actions{gap:5px}.actions button{padding:9px 10px;font-size:8px;border-radius:8px}
+}
+@media(max-height:650px){#attackPanel{top:48%;width:128px}.attack{min-height:31px}#movePad{bottom:52px}.actions button{padding:7px 9px}}
 </style>
 </head>
 <body>
 <div id="hud">
-<header><div><div class="brand">BACKYARD <span style="color:#ed6248">OCTAGON</span></div><div class="sub">FIGHTER MODEL + COMBAT ANIMATION OVERHAUL</div></div><div class="pill" id="status">READY • RED PLAYER</div></header>
+<header><div><div class="brand">BACKYARD <span style="color:#ed6248">OCTAGON</span></div><div class="sub">MMA OCTAGON • PHYSICS FIGHTING</div></div><div class="pill" id="status">READY • RED PLAYER</div></header>
 <div id="fighters">
 <div class="fighterStat"><div class="fighterName" style="color:#f0785e">RED CORNER — PLAYER</div><div class="meter"><i id="redbar"></i></div></div>
 <div class="fighterStat blue"><div class="fighterName" style="color:#77baff;text-align:right">BLUE CORNER — OPPONENT</div><div class="meter"><i id="bluebar"></i></div></div>
@@ -155,8 +163,8 @@ if(def.leg!==undefined){const leg=f.legs[def.leg];leg.thigh.rotation.x=def.hip[0
 if(t>=def.impact/def.duration&&!a.hit){a.hit=true;const target=f===red?blue:red;const d=target.root.position.distanceTo(f.root.position);if(d<def.reach+1.1){target.hp=Math.max(0,target.hp-def.damage);target.stun=.42;target.ragdoll=Math.max(target.ragdoll,def.damage>=12?.95:.62);const away=target.root.position.clone().sub(f.root.position).normalize();target.velocity.add(new THREE.Vector3(away.x*(2.3+def.damage*.12),def.damage>=12?2.5:1.15,away.z*(2.3+def.damage*.12)));target.angularVelocity+=(Math.random()-.5)*7;target.flash=.22;toast(def.name+' • CONNECT')}}if(t>=1){f.attack=null;resetPose(f)}}
 function moveFighter(f,dt,isPlayer){if(f.stun>0||f.ragdoll>0)returnlet mx=0,mz=0;if(isPlayer){mx=(keys.d||keys.arrowright||moveState.right?1:0)-(keys.a||keys.arrowleft||moveState.left?1:0);mz=(keys.s||keys.arrowdown||moveState.down?1:0)-(keys.w||keys.arrowup||moveState.up?1:0)}else{const opponent=f===red?blue:red;const dx=opponent.root.position.x-f.root.position.x;mx=Math.sign(dx)*.42;mz=Math.sin(elapsed*1.2)*.12;if(active&&!f.attack&&Math.random()<.012){const choices=['jab','cross','leadHook','rearHook','uppercut','bodyShot','overhand','frontKick','roundKick','knee','backfist','spinningKick'];attack(f,choices[Math.floor(Math.random()*choices.length)])}}
 if(f.attack){mx*=.2;mz*=.2}const len=Math.hypot(mx,mz);if(len>0){mx/=Math.max(1,len);mz/=Math.max(1,len);f.root.position.x+=mx*dt*2.6;f.root.position.z+=mz*dt*2.2;f.root.rotation.y=THREE.MathUtils.damp(f.root.rotation.y,Math.atan2(-mx,-mz),dt,8);f.hips.rotation.z=Math.sin(elapsed*11)*.045;f.legs[0].thigh.rotation.x=Math.sin(elapsed*10)*.28;f.legs[1].thigh.rotation.x=-Math.sin(elapsed*10)*.28}else if(!f.attack)resetPose(f);f.root.position.x=THREE.MathUtils.clamp(f.root.position.x,-4.4,4.4);f.root.position.z=THREE.MathUtils.clamp(f.root.position.z,-3.9,3.9)}
-let theta=.28,phi=.34,dist=11.8,down=false,lastX=0,lastY=0;function cameraUpdate(){camera.position.set(Math.sin(theta)*Math.cos(phi)*dist,Math.sin(phi)*dist+1,Math.cos(theta)*Math.cos(phi)*dist);camera.lookAt(0,1.12,0)}cameraUpdate();
-renderer.domElement.addEventListener('pointerdown',e=>{down=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>down=false);renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;theta-=(e.clientX-lastX)*.008;phi=THREE.MathUtils.clamp(phi+(e.clientY-lastY)*.006,.12,1.15);lastX=e.clientX;lastY=e.clientY;cameraUpdate()});renderer.domElement.addEventListener('wheel',e=>{dist=THREE.MathUtils.clamp(dist+e.deltaY*.015,9,25);cameraUpdate()});
+let theta=.22,phi=.30,dist=10.8,down=false,lastX=0,lastY=0;function cameraUpdate(){camera.position.set(Math.sin(theta)*Math.cos(phi)*dist,Math.sin(phi)*dist+1,Math.cos(theta)*Math.cos(phi)*dist);camera.lookAt(0,1.12,0)}cameraUpdate();
+renderer.domElement.addEventListener('pointerdown',e=>{down=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>down=false);renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;theta-=(e.clientX-lastX)*.008;phi=THREE.MathUtils.clamp(phi+(e.clientY-lastY)*.006,.12,1.15);lastX=e.clientX;lastY=e.clientY;cameraUpdate()});renderer.domElement.addEventListener('wheel',e=>{dist=THREE.MathUtils.clamp(dist+e.deltaY*.015,8,22);cameraUpdate()});
 function updateRagdoll(f,dt){
  if(f.ragdoll>0){
   f.ragdoll=Math.max(0,f.ragdoll-dt);
