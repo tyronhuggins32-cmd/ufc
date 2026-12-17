@@ -24,6 +24,29 @@ header{display:flex;justify-content:space-between;align-items:flex-start;gap:10p
  .hint{display:none}.actions{gap:5px}.actions button{padding:9px 10px;font-size:8px;border-radius:8px}
 }
 @media(max-height:650px){#attackPanel{top:48%;width:128px}.attack{min-height:31px}#movePad{bottom:52px}.actions button{padding:7px 9px}}
+
+/* HUD pinned to the top; attack controls form a right-side vertical stack. */
+#hud{justify-content:flex-start}
+#fighters{position:fixed;top:58px;left:50%;transform:translateX(-50%);margin:0;width:min(820px,78vw);z-index:5}
+#bottom{position:fixed;left:15px;bottom:14px;right:205px;justify-content:flex-start;z-index:6}
+#attackPanel{position:fixed;top:auto;right:14px;bottom:14px;transform:none;width:176px;display:flex;flex-direction:column;gap:5px;max-height:calc(100dvh - 155px);overflow-y:auto;overscroll-behavior:contain;z-index:10;padding:3px;scrollbar-width:thin}
+#attackPanel .attack{flex:0 0 auto;width:100%;min-height:32px;padding:6px 8px;text-align:left;font-size:9px}
+@media(max-width:650px){
+ #fighters{top:49px;width:calc(100vw - 18px);padding:7px 8px}
+ #attackPanel{right:7px;bottom:8px;width:116px;max-height:calc(100dvh - 138px);gap:3px}
+ #attackPanel .attack{min-height:28px;padding:4px 5px;font-size:7px;border-radius:7px}
+ #bottom{left:8px;right:132px;bottom:8px;justify-content:center}
+ #bottom .hint{display:none}
+ #bottom .actions{gap:3px}
+ #bottom .actions button{padding:8px 6px;font-size:7px}
+ #movePad{bottom:66px}
+}
+@media(max-height:650px){
+ #attackPanel{max-height:calc(100dvh - 112px);bottom:6px}
+ #attackPanel .attack{min-height:26px;padding:3px 5px}
+ #fighters{top:45px}
+ #bottom{bottom:6px}
+}
 </style>
 </head>
 <body>
