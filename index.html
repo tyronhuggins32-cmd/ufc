@@ -65,25 +65,61 @@ for(let i=0;i<8;i++){
 const skinA=mat(0x9a6044),skinB=mat(0xc68a68),skinC=mat(0x5c342a),dark=mat(0x191b20),white=mat(0xe6ded0),redMat=mat(0xb83e30),blueMat=mat(0x286bb2),gold=mat(0xc89b4b,.4,.35);
 function capsuleBetween(parent,a,b,r,material){const av=new THREE.Vector3(...a),bv=new THREE.Vector3(...b),d=bv.clone().sub(av);const m=mesh(new THREE.CapsuleGeometry(r,Math.max(.02,d.length()-r*2),5,10),material,parent,av.clone().add(bv).multiplyScalar(.5).toArray());m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return m}
 function limb(parent,len,r,material){const pivot=new THREE.Group();parent.add(pivot);const part=mesh(new THREE.CapsuleGeometry(r,Math.max(.04,len-r*2),6,12),material,pivot,[0,-len/2,0]);return pivot}
-function makeFighter(team,x,yaw,skin,shorts,glove){const root=new THREE.Group();root.position.set(x,0,0);root.rotation.y=yaw;scene.add(root);
-const hips=new THREE.Group();hips.position.y=.91;root.add(hips);
-mesh(new THREE.CapsuleGeometry(.29,.22,6,12),skin,hips,[0,0,0]);
-mesh(new THREE.BoxGeometry(.63,.35,.38),shorts,hips,[0,-.05,0]);
-const torso=new THREE.Group();torso.position.y=.18;hips.add(torso);
-mesh(new THREE.CapsuleGeometry(.34,.62,8,14),skin,torso,[0,.43,0]);
-mesh(new THREE.SphereGeometry(.355,18,14),skin,torso,[0,.72,0]);
-mesh(new THREE.CapsuleGeometry(.105,.12,5,8),skin,torso,[0,.86,0]);
-const pec=mesh(new THREE.BoxGeometry(.58,.24,.22),skin,torso,[0,.55,-.02]);pec.scale.set(1,.8,1);
-const head=new THREE.Group();head.position.set(0,1.04,0);torso.add(head);
-mesh(new THREE.SphereGeometry(.225,20,16),skin,head,[0,.12,0]);
-mesh(new THREE.BoxGeometry(.19,.11,.12),skin,head,[0,.02,-.16]);
-mesh(new THREE.SphereGeometry(.035,10,8),dark,head,[-.085,.15,-.196]);mesh(new THREE.SphereGeometry(.035,10,8),dark,head,[.085,.15,-.196]);
-mesh(new THREE.CapsuleGeometry(.08,.12,5,8),dark,head,[0,.29,.015]);
-mesh(new THREE.BoxGeometry(.48,.08,.27),dark,head,[0,.31,.01]);
-const ear1=mesh(new THREE.SphereGeometry(.055,10,8),skin,head,[-.22,.12,0]),ear2=mesh(new THREE.SphereGeometry(.055,10,8),skin,head,[.22,.12,0]);
-const arms=[];for(const side of [-1,1]){const shoulder=new THREE.Group();shoulder.position.set(side*.39,.77,0);torso.add(shoulder);mesh(new THREE.SphereGeometry(.17,14,12),skin,shoulder);const upper=limb(shoulder,.39,.115,skin);upper.position.y=-.15;const elbow=new THREE.Group();elbow.position.y=-.34;shoulder.add(elbow);mesh(new THREE.SphereGeometry(.105,12,10),skin,elbow);const fore=limb(elbow,.34,.095,skin);fore.position.y=-.15;const wrist=new THREE.Group();wrist.position.y=-.31;elbow.add(wrist);mesh(new THREE.CylinderGeometry(.085,.09,.12,12),white,wrist,[0,-.02,0]);const fist=mesh(new THREE.SphereGeometry(.145,14,12),glove,wrist,[0,-.16,-.035]);mesh(new THREE.BoxGeometry(.19,.12,.12),glove,wrist,[0,-.2,-.06]);arms.push({shoulder,elbow,wrist,side});}
-const legs=[];for(const side of [-1,1]){const thigh=new THREE.Group();thigh.position.set(side*.19,-.12,0);hips.add(thigh);const upper=limb(thigh,.48,.145,skin);upper.position.y=-.22;const knee=new THREE.Group();knee.position.y=-.43;thigh.add(knee);mesh(new THREE.SphereGeometry(.12,12,10),skin,knee);const shin=limb(knee,.47,.105,skin);shin.position.y=-.22;const foot=mesh(new THREE.BoxGeometry(.18,.12,.32),dark,knee,[0,-.49,-.08]);legs.push({thigh,knee,side});}
-const back=mesh(new THREE.SphereGeometry(.13,12,10),skin,torso,[0,.25,.22]);const fighter={team,root,hips,torso,head,arms,legs,hp:100,stun:0,attack:null,attackTime:0,move:new THREE.Vector2(),skin,baseX:x,baseYaw:yaw,flash:0};return fighter}
+function makeFighter(team,x,yaw,skin,shorts,glove){
+ const root=new THREE.Group();root.position.set(x,0,0);root.rotation.y=yaw;scene.add(root);
+ const hips=new THREE.Group();hips.position.y=1.02;root.add(hips);
+ mesh(new THREE.CapsuleGeometry(.31,.22,8,16),skin,hips);
+ mesh(new THREE.BoxGeometry(.72,.42,.46),shorts,hips,[0,-.06,0]);
+ mesh(new THREE.BoxGeometry(.735,.075,.47),mat(0x17191b),hips,[0,.13,0]);
+ const torso=new THREE.Group();torso.position.y=.2;hips.add(torso);
+ mesh(new THREE.CapsuleGeometry(.37,.56,8,18),skin,torso,[0,.43,0]);
+ mesh(new THREE.SphereGeometry(.39,24,18),skin,torso,[0,.69,0]);
+ for(const side of [-1,1]){
+  mesh(new THREE.SphereGeometry(.205,18,14),skin,torso,[side*.19,.59,-.19]).scale.set(1,.62,.48);
+  for(let row=0;row<2;row++)mesh(new THREE.BoxGeometry(.19,.105,.075),skin,torso,[side*.105,.32-row*.14,-.27]);
+ }
+ mesh(new THREE.CylinderGeometry(.13,.16,.22,14),skin,torso,[0,.91,0]);
+ const head=new THREE.Group();head.position.set(0,1.04,0);torso.add(head);
+ mesh(new THREE.SphereGeometry(.235,24,18),skin,head,[0,.12,0]);
+ mesh(new THREE.SphereGeometry(.13,16,12),skin,head,[0,.015,-.15]).scale.set(1,.7,.7);
+ for(const side of [-1,1]){
+  mesh(new THREE.SphereGeometry(.052,12,10),skin,head,[side*.23,.12,0]);
+  mesh(new THREE.SphereGeometry(.035,12,10),dark,head,[side*.088,.155,-.207]);
+  mesh(new THREE.SphereGeometry(.018,8,8),white,head,[side*.088,.16,-.231]);
+  mesh(new THREE.BoxGeometry(.105,.035,.045),dark,head,[side*.088,.205,-.205]);
+ }
+ mesh(new THREE.BoxGeometry(.13,.035,.025),dark,head,[0,.015,-.256]);
+ mesh(new THREE.SphereGeometry(.228,20,12,0,Math.PI*2,0,Math.PI*.48),dark,head,[0,.245,.005]);
+ const arms=[];
+ for(const side of [-1,1]){
+  const shoulder=new THREE.Group();shoulder.position.set(side*.42,.76,0);torso.add(shoulder);
+  mesh(new THREE.SphereGeometry(.19,18,14),skin,shoulder).scale.set(1,1,.95);
+  const upper=limb(shoulder,.43,.125,skin);upper.position.y=-.17;
+  const elbow=new THREE.Group();elbow.position.y=-.36;shoulder.add(elbow);
+  mesh(new THREE.SphereGeometry(.115,14,12),skin,elbow);
+  const fore=limb(elbow,.39,.105,skin);fore.position.y=-.18;
+  const wrist=new THREE.Group();wrist.position.y=-.35;elbow.add(wrist);
+  mesh(new THREE.CylinderGeometry(.09,.1,.13,14),mat(0xe5d9c7),wrist,[0,-.015,0]);
+  mesh(new THREE.CylinderGeometry(.105,.095,.11,14),dark,wrist,[0,-.075,0]);
+  mesh(new THREE.SphereGeometry(.145,16,14),glove,wrist,[0,-.18,-.045]).scale.set(1,.9,1.12);
+  mesh(new THREE.BoxGeometry(.18,.095,.14),glove,wrist,[0,-.22,-.09]);
+  arms.push({shoulder,elbow,wrist,side});
+ }
+ const legs=[];
+ for(const side of [-1,1]){
+  const thigh=new THREE.Group();thigh.position.set(side*.205,-.14,0);hips.add(thigh);
+  const upper=limb(thigh,.53,.16,skin);upper.position.y=-.24;
+  const knee=new THREE.Group();knee.position.y=-.47;thigh.add(knee);
+  mesh(new THREE.SphereGeometry(.13,16,12),skin,knee);
+  const shin=limb(knee,.51,.115,skin);shin.position.y=-.24;
+  mesh(new THREE.CylinderGeometry(.09,.105,.14,12),skin,knee,[0,-.48,-.005]);
+  const foot=new THREE.Group();foot.position.set(0,-.53,-.11);knee.add(foot);
+  mesh(new THREE.BoxGeometry(.22,.13,.39),mat(0x24282a),foot,[0,0,-.06]);
+  mesh(new THREE.BoxGeometry(.2,.055,.2),mat(0x34393b),foot,[0,-.035,-.13]);
+  legs.push({thigh,knee,foot,side});
+ }
+ return {team,root,hips,torso,head,arms,legs,hp:100,stun:0,attack:null,attackTime:0,skin,baseX:x,baseYaw:yaw,flash:0,ragdoll:0,velocity:new THREE.Vector3(),angularVelocity:0}
+}
 const red=makeFighter('red',-1.35,-Math.PI/2,skinA,redMat,redMat),blue=makeFighter('blue',1.35,Math.PI/2,skinB,blueMat,blueMat);
 let selected=red,active=false,elapsed=0;const clock=new THREE.Clock();const keys={};const moveState={up:false,down:false,left:false,right:false};
 const attackDefs={
@@ -116,10 +152,10 @@ function resetPose(f){for(const a of f.arms){a.shoulder.rotation.set(-.25,0,a.si
 function animateAttack(f,dt){if(!f.attack)return;const a=f.attack,def=a.def;a.f=f;f.attackTime+=dt;const t=Math.min(1,f.attackTime/def.duration);let wind=smooth(Math.min(1,t/.28)),strike=smooth(Math.max(0,Math.min(1,(t-.25)/.18))),recover=smooth(Math.max(0,(t-.48)/.52));const power=Math.sin(Math.PI*Math.min(1,t));resetPose(f);f.torso.rotation.y=(def.spin||0)*strike;f.torso.rotation.z=(def.torso||0)*power;f.hips.rotation.y=(def.spin||0)*strike*.45;
 if(def.arm!==undefined){const arm=f.arms[def.arm];const s=def.shoulder,e=def.elbow;arm.shoulder.rotation.x=mix(-.25,s[0],strike)*(1-recover);arm.shoulder.rotation.y=s[1]*strike*(1-recover);arm.shoulder.rotation.z=mix(arm.side*.13,s[2],strike)*(1-recover);arm.elbow.rotation.x=mix(-.35,e[0],strike)*(1-recover);arm.elbow.rotation.y=e[1]*strike*(1-recover);arm.elbow.rotation.z=e[2]*strike*(1-recover);const other=f.arms[1-def.arm];other.shoulder.rotation.z=-.45;other.elbow.rotation.x=-.65}
 if(def.leg!==undefined){const leg=f.legs[def.leg];leg.thigh.rotation.x=def.hip[0]*strike*(1-recover);leg.thigh.rotation.y=def.hip[1]*strike*(1-recover);leg.thigh.rotation.z=def.hip[2]*strike*(1-recover);leg.knee.rotation.x=def.knee[0]*strike*(1-recover);f.arms[0].shoulder.rotation.z=-.8;f.arms[1].shoulder.rotation.z=.8}
-if(t>=def.impact/def.duration&&!a.hit){a.hit=true;const target=f===red?blue:red;const d=target.root.position.distanceTo(f.root.position);if(d<def.reach+1.1){target.hp=Math.max(0,target.hp-def.damage);target.stun=.18;target.root.position.x+=f===red?.13:-.13;target.torso.rotation.x=-.18;target.flash=.18;toast(def.name+' • CONNECT')}}if(t>=1){f.attack=null;resetPose(f)}}
-function moveFighter(f,dt,isPlayer){if(f.stun>0){f.stun-=dt;return}let mx=0,mz=0;if(isPlayer){mx=(keys.d||keys.arrowright||moveState.right?1:0)-(keys.a||keys.arrowleft||moveState.left?1:0);mz=(keys.s||keys.arrowdown||moveState.down?1:0)-(keys.w||keys.arrowup||moveState.up?1:0)}else{const opponent=f===red?blue:red;const dx=opponent.root.position.x-f.root.position.x;mx=Math.sign(dx)*.42;mz=Math.sin(elapsed*1.2)*.12;if(active&&!f.attack&&Math.random()<.012){const choices=['jab','cross','leadHook','rearHook','uppercut','bodyShot','overhand','frontKick','roundKick','knee','backfist','spinningKick'];attack(f,choices[Math.floor(Math.random()*choices.length)])}}
+if(t>=def.impact/def.duration&&!a.hit){a.hit=true;const target=f===red?blue:red;const d=target.root.position.distanceTo(f.root.position);if(d<def.reach+1.1){target.hp=Math.max(0,target.hp-def.damage);target.stun=.42;target.ragdoll=Math.max(target.ragdoll,def.damage>=12?.95:.62);const away=target.root.position.clone().sub(f.root.position).normalize();target.velocity.add(new THREE.Vector3(away.x*(2.3+def.damage*.12),def.damage>=12?2.5:1.15,away.z*(2.3+def.damage*.12)));target.angularVelocity+=(Math.random()-.5)*7;target.flash=.22;toast(def.name+' • CONNECT')}}if(t>=1){f.attack=null;resetPose(f)}}
+function moveFighter(f,dt,isPlayer){if(f.stun>0||f.ragdoll>0)returnlet mx=0,mz=0;if(isPlayer){mx=(keys.d||keys.arrowright||moveState.right?1:0)-(keys.a||keys.arrowleft||moveState.left?1:0);mz=(keys.s||keys.arrowdown||moveState.down?1:0)-(keys.w||keys.arrowup||moveState.up?1:0)}else{const opponent=f===red?blue:red;const dx=opponent.root.position.x-f.root.position.x;mx=Math.sign(dx)*.42;mz=Math.sin(elapsed*1.2)*.12;if(active&&!f.attack&&Math.random()<.012){const choices=['jab','cross','leadHook','rearHook','uppercut','bodyShot','overhand','frontKick','roundKick','knee','backfist','spinningKick'];attack(f,choices[Math.floor(Math.random()*choices.length)])}}
 if(f.attack){mx*=.2;mz*=.2}const len=Math.hypot(mx,mz);if(len>0){mx/=Math.max(1,len);mz/=Math.max(1,len);f.root.position.x+=mx*dt*2.6;f.root.position.z+=mz*dt*2.2;f.root.rotation.y=THREE.MathUtils.damp(f.root.rotation.y,Math.atan2(-mx,-mz),dt,8);f.hips.rotation.z=Math.sin(elapsed*11)*.045;f.legs[0].thigh.rotation.x=Math.sin(elapsed*10)*.28;f.legs[1].thigh.rotation.x=-Math.sin(elapsed*10)*.28}else if(!f.attack)resetPose(f);f.root.position.x=THREE.MathUtils.clamp(f.root.position.x,-4.4,4.4);f.root.position.z=THREE.MathUtils.clamp(f.root.position.z,-3.9,3.9)}
-let theta=.65,phi=.48,dist=15,down=false,lastX=0,lastY=0;function cameraUpdate(){camera.position.set(Math.sin(theta)*Math.cos(phi)*dist,Math.sin(phi)*dist+1,Math.cos(theta)*Math.cos(phi)*dist);camera.lookAt(0,1.05,0)}cameraUpdate();
+let theta=.28,phi=.34,dist=11.8,down=false,lastX=0,lastY=0;function cameraUpdate(){camera.position.set(Math.sin(theta)*Math.cos(phi)*dist,Math.sin(phi)*dist+1,Math.cos(theta)*Math.cos(phi)*dist);camera.lookAt(0,1.12,0)}cameraUpdate();
 renderer.domElement.addEventListener('pointerdown',e=>{down=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>down=false);renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;theta-=(e.clientX-lastX)*.008;phi=THREE.MathUtils.clamp(phi+(e.clientY-lastY)*.006,.12,1.15);lastX=e.clientX;lastY=e.clientY;cameraUpdate()});renderer.domElement.addEventListener('wheel',e=>{dist=THREE.MathUtils.clamp(dist+e.deltaY*.015,9,25);cameraUpdate()});
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;if(active){moveFighter(selected,dt,true);moveFighter(selected===red?blue:red,dt,false);animateAttack(red,dt);animateAttack(blue,dt)}else{if(red.flash>0)red.flash-=dt;if(blue.flash>0)blue.flash-=dt}
 for(const f of [red,blue]){if(f.flash>0){f.root.traverse(o=>{if(o.isMesh&&o.material.emissive){o.material.emissive.setHex(0x55100a)}})}else f.root.traverse(o=>{if(o.isMesh&&o.material.emissive)o.material.emissive.setHex(0x000000)})}
