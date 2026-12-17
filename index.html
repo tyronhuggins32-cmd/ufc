@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>BACKYARD OCTAGON — Ragdoll Fight</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101510;color:#fff;font-family:Inter,system-ui,Arial}canvas{display:block;width:100%;height:100%;touch-action:none}#hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:18px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.brand{font-weight:1000;letter-spacing:.13em;font-size:clamp(15px,3vw,25px);text-shadow:0 2px 8px #000}.sub{font-size:10px;letter-spacing:.22em;color:#c7d0c1;margin-top:4px}.pill{background:#111c;border:1px solid #ffffff35;border-radius:30px;padding:9px 13px;font-size:11px;letter-spacing:.12em}.bottom{display:flex;justify-content:space-between;align-items:end;gap:12px}.help{font-size:11px;color:#e4e8dc;background:#101a;border:1px solid #ffffff30;border-radius:12px;padding:10px 13px;max-width:260px;line-height:1.5}.controls{display:flex;gap:8px;pointer-events:auto}.controls button{border:1px solid #ffffff50;background:#17231ddd;color:white;border-radius:12px;padding:12px 16px;font-weight:800;letter-spacing:.08em;cursor:pointer;backdrop-filter:blur(8px)}button:active{transform:scale(.96)}#start{background:#d84b31;border-color:#f47a5d}#toast{position:fixed;top:18%;left:50%;transform:translateX(-50%);font-weight:1000;font-size:clamp(24px,6vw,52px);letter-spacing:.1em;text-shadow:0 4px 18px #000;opacity:0;transition:opacity .2s;pointer-events:none}.meter{height:5px;background:#ffffff25;border-radius:5px;overflow:hidden;margin-top:6px;width:clamp(80px,18vw,180px)}.meter i{display:block;height:100%;width:100%;background:#e85c43}.fighterLabel{font-size:10px;letter-spacing:.18em;font-weight:900}.score{display:flex;gap:16px;align-items:center}@media(max-width:600px){#hud{padding:12px}.help{max-width:155px;font-size:9px}.controls button{padding:11px 12px;font-size:10px}.pill{font-size:9px}}
+</style>
+</head>
+<body>
+<div id="hud">
+<header><div><div class="brand">BACKYARD <span style="color:#ed6248">OCTAGON</span></div><div class="sub">UNSANCTIONED • PHYSICS SHOWCASE</div></div><div class="pill" id="status">EXHIBITION READY</div></header>
+<div class="bottom"><div class="score"><div><div class="fighterLabel" style="color:#e95c45">RED CORNER</div><div class="meter"><i id="redbar"></i></div></div><div><div class="fighterLabel" style="color:#67a9e9">BLUE CORNER</div><div class="meter"><i id="bluebar" style="background:#67a9e9"></i></div></div></div><div class="help">Watch the physics-driven ragdolls collide, stumble and recover. Drag to orbit • Scroll/pinch to zoom.</div><div class="controls"><button id="reset">RESET</button><button id="start">START FIGHT</button></div></div>
+</div><div id="toast">FIGHT!</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}</script>
+<script type="module">
+import * as THREE from 'three';import * as CANNON from 'cannon-es';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x82908a);scene.fog=new THREE.Fog(0x82908a,24,55);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,100);camera.position.set(9,8,12);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdce9ff,0x47503c,2));const sun=new THREE.DirectionalLight(0xffe3c0,3);sun.position.set(-7,13,8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.allowSleep=true;world.defaultContactMaterial.friction=.45;world.defaultContactMaterial.restitution=.12;
+const matGround=new CANNON.Material('ground'),matFighter=new CANNON.Material('fighter');world.addContactMaterial(new CANNON.ContactMaterial(matGround,matFighter,{friction:.55,restitution:.08}));
+function boxMesh(w,h,d,color,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.9}));m.position.set(x,y,z);m.receiveShadow=true;m.castShadow=true;scene.add(m);return m}
+const ground=boxMesh(200,.2,200,0x536b42,0,-.14,0);const groundBody=new CANNON.Body({mass:0,material:matGround,shape:new CANNON.Box(new CANNON.Vec3(100,.1,100)),position:new CANNON.Vec3(0,-.24,0)});world.addBody(groundBody);
+// Backyard details
+for(let i=0;i<34;i++){let a=i*2.399,r=14+(i%5)*2,x=Math.cos(a)*r,z=Math.sin(a)*r;let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2.8,7),new THREE.MeshStandardMaterial({color:0x59432c}));trunk.position.set(x,1.25,z);trunk.castShadow=true;scene.add(trunk);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.4+(i%3)*.35,1),new THREE.MeshStandardMaterial({color:[0x355a32,0x41683b,0x294b2d][i%3],roughness:1}));crown.position.set(x,3.1,z);crown.castShadow=true;scene.add(crown)}
+// Octagon mat and chain-link style fence
+const mat=new THREE.Mesh(new THREE.CylinderGeometry(5.9,5.9,.18,8),new THREE.MeshStandardMaterial({color:0x263c36,roughness:.9}));mat.position.y=-.03;mat.receiveShadow=true;scene.add(mat);
+const edgeMat=new THREE.MeshStandardMaterial({color:0x242b2a,metalness:.55,roughness:.55});const railMat=new THREE.MeshStandardMaterial({color:0x202727,metalness:.7,roughness:.3});
+const verts=[];for(let i=0;i<8;i++){let a=Math.PI/8+i*Math.PI/4;verts.push(new THREE.Vector3(Math.cos(a)*6,0,Math.sin(a)*6))}
+for(let i=0;i<8;i++){let a=verts[i],b=verts[(i+1)%8],mid=a.clone().add(b).multiplyScalar(.5),len=a.distanceTo(b);let panel=new THREE.Mesh(new THREE.PlaneGeometry(len,2.45,18,12),new THREE.MeshBasicMaterial({color:0x9db0a5,wireframe:true,transparent:true,opacity:.34,side:THREE.DoubleSide}));panel.position.set(mid.x,1.35,mid.z);panel.rotation.y=-Math.atan2(b.z-a.z,b.x-a.x)+Math.PI/2;scene.add(panel);
+let rail=new THREE.Mesh(new THREE.BoxGeometry(len,.12,.12),railMat);rail.position.set(mid.x,2.65,mid.z);rail.rotation.y=-Math.atan2(b.z-a.z,b.x-a.x);scene.add(rail);
+let low=new THREE.Mesh(new THREE.BoxGeometry(len,.1,.1),railMat);low.position.set(mid.x,.16,mid.z);low.rotation.y=-Math.atan2(b.z-a.z,b.x-a.x);scene.add(low);
+let post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,2.8,8),railMat);post.position.set(a.x,1.35,a.z);post.castShadow=true;scene.add(post);
+}
+function bodyMesh(shape,color){let mesh=new THREE.Mesh(shape,new THREE.MeshStandardMaterial({color,roughness:.58,metalness:.02}));mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh}
+const fighters=[];
+function makeFighter(color,x,z,phase){let parts=[];function part(name,shape,mass,pos,radius){let b=new CANNON.Body({mass,material:matFighter,position:new CANNON.Vec3(...pos),linearDamping:.12,angularDamping:.35});b.addShape(shape);world.addBody(b);let mesh=bodyMesh(new THREE.CapsuleGeometry(radius,Math.max(.05,shape.halfExtents?.y*1.5||.48),4,8),color);parts.push({b,mesh,name});return b}
+const torso=part('torso',new CANNON.Box(new CANNON.Vec3(.32,.48,.2)),5,[x,1.35,z],.28);
+const head=part('head',new CANNON.Sphere(.23),1,[x,2.08,z],.23);
+const pelvis=part('hips',new CANNON.Box(new CANNON.Vec3(.3,.22,.19)),3,[x, .83,z],.22);
+const limb=(name,r,m,p)=>part(name,new CANNON.Sphere(r),m,p,r);
+const upperL=limb('upper arm',.16,1,[x-.5,1.48,z]),lowerL=limb('forearm',.13,.8,[x-.78,1.16,z]);
+const upperR=limb('upper arm',.16,1,[x+.5,1.48,z]),lowerR=limb('forearm',.13,.8,[x+.78,1.16,z]);
+const thighL=limb('thigh',.2,1.5,[x-.2,.48,z]),shinL=limb('shin',.15,1,[x-.2,.15,z]);
+const thighR=limb('thigh',.2,1.5,[x+.2,.48,z]),shinR=limb('shin',.15,1,[x+.2,.15,z]);
+function joint(a,b,pivotA,pivotB,cone=.65){world.addConstraint(new CANNON.ConeTwistConstraint(a,b,{pivotA:new CANNON.Vec3(...pivotA),pivotB:new CANNON.Vec3(...pivotB),axisA:new CANNON.Vec3(0,1,0),axisB:new CANNON.Vec3(0,1,0),angle:cone,twistAngle:cone/2}));}
+joint(torso,head,[0,.49,0],[0,0,0],.45);joint(torso,pelvis,[0,-.48,0],[0,.22,0],.5);
+joint(torso,upperL,[-.32,.25,0],[0,.1,0]);joint(upperL,lowerL,[-.1,-.1,0],[0,.1,0],.8);
+joint(torso,upperR,[.32,.25,0],[0,.1,0]);joint(upperR,lowerR,[.1,-.1,0],[0,.1,0],.8);
+joint(pelvis,thighL,[-.18,-.15,0],[0,.18,0],.8);joint(thighL,shinL,[0,-.18,0],[0,.13,0],.65);
+joint(pelvis,thighR,[.18,-.15,0],[0,.18,0],.8);joint(thighR,shinR,[0,-.18,0],[0,.13,0],.65);
+const shirt=bodyMesh(new THREE.SphereGeometry(.01),color);scene.remove(shirt);
+const fighter={parts,torso,head,pelvis,phase,color,hp:100,baseX:x,baseZ:z};fighters.push(fighter);return fighter}
+const red=makeFighter(0xb93e2d,-1.35,0,0),blue=makeFighter(0x286eb4,1.35,0,Math.PI);
+let active=false,elapsed=0,clock=new THREE.Clock();
+function reset(){for(let f of fighters){f.hp=100;for(let p of f.parts){let b=p.b;let x=f.baseX+(b.position.x-f.baseX)*.08;let y=b.position.y;let z=b.position.z;b.position.set(x,Math.max(.15,y),z);b.velocity.set(0,0,0);b.angularVelocity.set(0,0,0);b.wakeUp()}f.torso.position.set(f.baseX,1.35,0);f.head.position.set(f.baseX,2.08,0);f.pelvis.position.set(f.baseX,.83,0)}active=false;elapsed=0;document.querySelector('#status').textContent='EXHIBITION READY';document.querySelector('#start').textContent='START FIGHT'}
+function toast(t){let el=document.querySelector('#toast');el.textContent=t;el.style.opacity=1;setTimeout(()=>el.style.opacity=0,1100)}
+document.querySelector('#reset').onclick=()=>{reset();toast('RESET')};
+document.querySelector('#start').onclick=()=>{if(!active){active=true;document.querySelector('#status').textContent='LIVE • ROUND 1';document.querySelector('#start').textContent='PAUSE';toast('FIGHT!')}else{active=false;document.querySelector('#status').textContent='PAUSED';document.querySelector('#start').textContent='RESUME'}};
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.033);if(active){elapsed+=dt;let beat=Math.sin(elapsed*2.8);for(let f of fighters){let dir=f===red?1:-1;let t=f.torso;if(t.position.y<1.1){f.hp=Math.max(0,f.hp-.035)}let push=Math.sin(elapsed*1.7+f.phase)*.45+dir*.22;t.applyForce(new CANNON.Vec3(push,0,0),t.position);if(Math.random()<.014){let target=f===red?blue:red;let impulse=new CANNON.Vec3(dir*(2+Math.random()*2),1+Math.random()*1.5,(Math.random()-.5)*2);target.torso.applyImpulse(impulse,target.torso.position);target.hp=Math.max(0,target.hp-2.5)}if(Math.random()<.012){f.torso.applyImpulse(new CANNON.Vec3(-dir*1.2,1.4,(Math.random()-.5)),f.torso.position)}}world.step(1/60,dt,3)}
+for(let f of fighters){for(let p of f.parts){p.mesh.position.copy(p.b.position);p.mesh.quaternion.copy(p.b.quaternion)}}
+document.querySelector('#redbar').style.width=red.hp+'%';document.querySelector('#bluebar').style.width=blue.hp+'%';
+let center=new THREE.Vector3(0,1,0);camera.lookAt(center);renderer.render(scene,camera)}
+animate();
+let down=false,lastX=0,lastY=0,theta=Math.PI/4,phi=.48,dist=15;
+function cameraUpdate(){camera.position.set(Math.sin(theta)*Math.cos(phi)*dist,Math.sin(phi)*dist,Math.cos(theta)*Math.cos(phi)*dist);camera.lookAt(0,1,0)}
+renderer.domElement.addEventListener('pointerdown',e=>{down=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>down=false);renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;theta-=(e.clientX-lastX)*.008;phi=Math.max(.12,Math.min(1.1,phi+(e.clientY-lastY)*.006));lastX=e.clientX;lastY=e.clientY;cameraUpdate()});renderer.domElement.addEventListener('wheel',e=>{dist=Math.max(9,Math.min(25,dist+e.deltaY*.015));cameraUpdate()});cameraUpdate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
