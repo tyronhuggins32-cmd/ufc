@@ -102,95 +102,77 @@ function capsuleBetween(parent,a,b,r,material){const av=new THREE.Vector3(...a),
 function limb(parent,len,r,material){const pivot=new THREE.Group();parent.add(pivot);const part=mesh(new THREE.CapsuleGeometry(r,Math.max(.04,len-r*2),6,12),material,pivot,[0,-len/2,0]);return pivot}
 function makeFighter(team,x,yaw,skin,shorts,glove){
  const root=new THREE.Group();root.position.set(x,0,0);root.rotation.y=yaw;scene.add(root);
+ // The reference uses simple toy-like segmented anatomy. Keep natural skin tones;
+ // corner colors belong to shorts, gloves and small gear accents only.
+ const tone=team==='red'?mat(0x9a6044):mat(0xb87955);
+ const toneLight=team==='red'?mat(0xb77a5d):mat(0xd69a75);
+ const toneShade=team==='red'?mat(0x704331):mat(0x8b513b);
+ const seam=mat(0x28292b),whiteTeeth=mat(0xf1e9d9);
  const hips=new THREE.Group();hips.position.y=1.02;root.add(hips);
- mesh(new THREE.CapsuleGeometry(.31,.22,8,16),skin,hips);
- mesh(new THREE.BoxGeometry(.72,.42,.46),shorts,hips,[0,-.06,0]);
- mesh(new THREE.BoxGeometry(.735,.075,.47),mat(0x17191b),hips,[0,.13,0]);
+ // Waist and simple fitted fight shorts.
+ mesh(new THREE.CapsuleGeometry(.3,.17,6,12),tone,hips,[0,.02,0]);
+ mesh(new THREE.BoxGeometry(.7,.38,.45),shorts,hips,[0,-.08,0]);
+ mesh(new THREE.BoxGeometry(.72,.075,.47),seam,hips,[0,.105,0]);
  for(const side of [-1,1]){
-  mesh(new THREE.BoxGeometry(.035,.34,.012),shortsTrim,hips,[side*.355,-.065,-.236]);
-  mesh(new THREE.BoxGeometry(.19,.035,.014),shortsTrim,hips,[side*.19,-.19,-.238]);
+  mesh(new THREE.BoxGeometry(.035,.3,.018),shortsTrim,hips,[side*.345,-.08,-.232]);
  }
- mesh(new THREE.BoxGeometry(.12,.075,.018),gold,hips,[0,-.06,-.239]);
- const torso=new THREE.Group();torso.position.y=.2;hips.add(torso);
- mesh(new THREE.CapsuleGeometry(.37,.56,8,18),skin,torso,[0,.43,0]);
- mesh(new THREE.SphereGeometry(.39,24,18),skin,torso,[0,.69,0]);
- // Sculpted athletic anatomy: pectorals, collarbones, separated abs and obliques.
- for(const side of [-1,1]){
-  mesh(new THREE.SphereGeometry(.205,18,14),skin,torso,[side*.19,.59,-.19]).scale.set(1,.62,.48);
-  mesh(new THREE.SphereGeometry(.17,20,14),skin,torso,[side*.175,.68,-.285]).scale.set(1,.68,.42);
-  mesh(new THREE.SphereGeometry(.19,16,12),skinHighlight,torso,[side*.19,.79,-.19]).scale.set(1,.18,.38);
-  for(let row=0;row<3;row++){
-   mesh(new THREE.SphereGeometry(.078,14,10),skin,torso,[side*.09,.48-row*.14,-.285]).scale.set(1,.78,.42);
-  }
-  mesh(new THREE.SphereGeometry(.095,14,10),skin,torso,[side*.29,.36,-.17]).scale.set(.65,1.8,.65);
-  // Rounded deltoid and upper-arm muscle definition.
-  mesh(new THREE.SphereGeometry(.145,16,12),skin,torso,[side*.405,.72,-.015]).scale.set(1.05,1.12,.9);
- }
- mesh(new THREE.CapsuleGeometry(.055,.27,5,10),skinHighlight,torso,[0,.81,-.245]).rotation.z=Math.PI/2;
- mesh(new THREE.CylinderGeometry(.13,.16,.22,14),skin,torso,[0,.91,0]);
+ mesh(new THREE.BoxGeometry(.12,.06,.018),gold,hips,[0,-.08,-.235]);
+ // Broad, softly squared torso, rather than anatomical bodybuilder sculpting.
+ const torso=new THREE.Group();torso.position.y=.17;hips.add(torso);
+ mesh(new THREE.CapsuleGeometry(.39,.58,7,12),tone,torso,[0,.43,0]).scale.set(1.12,1,.88);
+ mesh(new THREE.BoxGeometry(.66,.12,.12),toneLight,torso,[0,.77,-.23]).scale.set(1,.65,.7);
  const head=new THREE.Group();head.position.set(0,1.04,0);torso.add(head);
- mesh(new THREE.SphereGeometry(.235,24,18),skin,head,[0,.12,0]);
- mesh(new THREE.SphereGeometry(.13,16,12),skin,head,[0,.015,-.15]).scale.set(1,.7,.7);
- // Nose bridge, nostrils, ears, cheek planes and a readable mouth.
- mesh(new THREE.CapsuleGeometry(.027,.09,4,8),skinHighlight,head,[0,.105,-.225]);
- mesh(new THREE.SphereGeometry(.052,12,10),skin,head,[0,.055,-.252]).scale.set(1,.72,.8);
+ mesh(new THREE.SphereGeometry(.235,20,16),tone,head,[0,.12,0]).scale.set(.96,1.16,.9);
+ // Ears, nose, expressive eyes and a gritted cartoon mouth.
  for(const side of [-1,1]){
-  mesh(new THREE.SphereGeometry(.052,12,10),skin,head,[side*.23,.12,0]);
-  mesh(new THREE.SphereGeometry(.023,10,8),skinShadow,head,[side*.235,.12,-.035]);
-  mesh(new THREE.SphereGeometry(.035,12,10),dark,head,[side*.088,.155,-.207]);
-  mesh(new THREE.SphereGeometry(.018,8,8),white,head,[side*.088,.16,-.231]);
-  mesh(new THREE.BoxGeometry(.105,.035,.045),dark,head,[side*.088,.205,-.205]);
-  mesh(new THREE.SphereGeometry(.012,8,6),dark,head,[side*.027,.035,-.292]);
+  mesh(new THREE.SphereGeometry(.05,12,10),tone,head,[side*.225,.12,0]);
+  mesh(new THREE.SphereGeometry(.025,10,8),toneShade,head,[side*.235,.12,-.035]);
+  mesh(new THREE.SphereGeometry(.033,12,10),seam,head,[side*.085,.16,-.202]);
+  mesh(new THREE.SphereGeometry(.013,8,6),whiteTeeth,head,[side*.085,.163,-.226]);
+  const brow=mesh(new THREE.BoxGeometry(.105,.027,.035),seam,head,[side*.085,.215,-.205]);
+  brow.rotation.z=side*.18;
  }
- mesh(new THREE.BoxGeometry(.13,.018,.025),dark,head,[0,.005,-.258]);
- mesh(new THREE.SphereGeometry(.228,20,12,0,Math.PI*2,0,Math.PI*.48),dark,head,[0,.245,.005]);
- // Different hair silhouettes and facial hair make the two fighters identifiable.
- if(team==='blue'){
-  for(let i=0;i<7;i++){const hx=(i-3)*.055;mesh(new THREE.SphereGeometry(.065,10,8),dark,head,[hx,.31-Math.abs(i-3)*.006,-.005]).scale.set(.85,1.1,.85)}
-  mesh(new THREE.SphereGeometry(.12,14,10),dark,head,[0,-.055,-.19]).scale.set(1,.55,.45);
+ mesh(new THREE.CapsuleGeometry(.025,.075,4,8),toneLight,head,[0,.105,-.218]);
+ mesh(new THREE.BoxGeometry(.115,.045,.026),seam,head,[0,.025,-.225]);
+ mesh(new THREE.BoxGeometry(.075,.018,.012),whiteTeeth,head,[0,.027,-.241]);
+ // Distinct hair silhouettes; facial details stay subtle and readable at game distance.
+ if(team==='red'){
+  mesh(new THREE.SphereGeometry(.225,18,10,0,Math.PI*2,0,Math.PI*.43),seam,head,[0,.255,.015]);
+  mesh(new THREE.SphereGeometry(.105,12,8),seam,head,[0,-.045,-.19]).scale.set(1,.55,.45);
  }else{
-  mesh(new THREE.SphereGeometry(.13,14,10),dark,head,[0,-.045,-.19]).scale.set(1.1,.45,.45);
-  mesh(new THREE.SphereGeometry(.075,12,8),dark,head,[0,-.09,-.17]).scale.set(1,.7,.55);
+  mesh(new THREE.SphereGeometry(.225,18,10,0,Math.PI*2,0,Math.PI*.48),seam,head,[0,.255,.015]);
+  for(let i=0;i<5;i++)mesh(new THREE.SphereGeometry(.06,10,8),seam,head,[(i-2)*.075,.29,-.025]);
+  mesh(new THREE.SphereGeometry(.09,12,8),seam,head,[0,-.045,-.19]).scale.set(1,.45,.45);
  }
  const arms=[];
  for(const side of [-1,1]){
-  const shoulder=new THREE.Group();shoulder.position.set(side*.42,.76,0);torso.add(shoulder);
-  mesh(new THREE.SphereGeometry(.19,18,14),skin,shoulder).scale.set(1,1,.95);
-  mesh(new THREE.SphereGeometry(.14,16,12),skinHighlight,shoulder,[0,-.13,-.075]).scale.set(.9,1.25,.5);
-  const upper=limb(shoulder,.43,.125,skin);upper.position.y=-.17;
-  mesh(new THREE.SphereGeometry(.115,14,12),skin,shoulder,[0,-.22,-.07]).scale.set(1,1.5,.8);
-  const elbow=new THREE.Group();elbow.position.y=-.36;shoulder.add(elbow);
-  mesh(new THREE.SphereGeometry(.115,14,12),skin,elbow);
-  const fore=limb(elbow,.39,.105,skin);fore.position.y=-.18;
-  mesh(new THREE.SphereGeometry(.105,14,10),skinHighlight,elbow,[0,-.2,-.055]).scale.set(.82,1.55,.65);
-  // Small fighter-specific ink marks on the outside of the lead shoulder.
-  if((team==='red'&&side===-1)||(team==='blue'&&side===1)){
-   for(let stripe=0;stripe<3;stripe++)mesh(new THREE.BoxGeometry(.025,.17,.018),ink,shoulder,[side*.105-stripe*.025,-.04,-.132]).rotation.z=-.35;
-  }
-  const wrist=new THREE.Group();wrist.position.y=-.35;elbow.add(wrist);
-  mesh(new THREE.CylinderGeometry(.09,.1,.13,14),mat(0xe5d9c7),wrist,[0,-.015,0]);
-  mesh(new THREE.CylinderGeometry(.105,.095,.11,14),dark,wrist,[0,-.075,0]);
-  mesh(new THREE.SphereGeometry(.145,16,14),glove,wrist,[0,-.18,-.045]).scale.set(1,.9,1.12);
-  mesh(new THREE.BoxGeometry(.18,.095,.14),glove,wrist,[0,-.22,-.09]);
+  const shoulder=new THREE.Group();shoulder.position.set(side*.43,.72,0);torso.add(shoulder);
+  mesh(new THREE.SphereGeometry(.17,16,12),tone,shoulder).scale.set(1.08,1.05,1);
+  const upper=limb(shoulder,.43,.13,tone);upper.position.y=-.19;
+  const elbow=new THREE.Group();elbow.position.y=-.37;shoulder.add(elbow);
+  mesh(new THREE.SphereGeometry(.125,14,10),tone,elbow);
+  const fore=limb(elbow,.39,.115,tone);fore.position.y=-.19;
+  const wrist=new THREE.Group();wrist.position.y=-.36;elbow.add(wrist);
+  mesh(new THREE.CylinderGeometry(.095,.105,.12,12),tone,wrist,[0,-.02,0]);
+  mesh(new THREE.CylinderGeometry(.11,.105,.1,12),seam,wrist,[0,-.08,0]);
+  // Oversized rounded boxing glove, matching the reference's toy-like silhouette.
+  mesh(new THREE.SphereGeometry(.17,16,12),glove,wrist,[0,-.2,-.045]).scale.set(1.02,.9,1.12);
+  mesh(new THREE.BoxGeometry(.19,.1,.14),glove,wrist,[0,-.235,-.095]);
   arms.push({shoulder,elbow,wrist,side});
  }
  const legs=[];
  for(const side of [-1,1]){
-  const thigh=new THREE.Group();thigh.position.set(side*.205,-.14,0);hips.add(thigh);
-  const upper=limb(thigh,.53,.16,skin);upper.position.y=-.24;
-  mesh(new THREE.SphereGeometry(.145,16,12),skinHighlight,thigh,[0,-.22,-.085]).scale.set(.9,1.55,.62);
-  mesh(new THREE.SphereGeometry(.115,14,10),skin,thigh,[side*.025,-.39,-.075]).scale.set(.8,.85,.7);
-  const knee=new THREE.Group();knee.position.y=-.47;thigh.add(knee);
-  mesh(new THREE.SphereGeometry(.13,16,12),skin,knee);
-  const shin=limb(knee,.51,.115,skin);shin.position.y=-.24;
-  mesh(new THREE.SphereGeometry(.105,14,10),skinHighlight,knee,[0,-.25,-.065]).scale.set(.85,1.5,.7);
-  mesh(new THREE.CylinderGeometry(.09,.105,.14,12),skin,knee,[0,-.48,-.005]);
-  const foot=new THREE.Group();foot.position.set(0,-.53,-.11);knee.add(foot);
-  mesh(new THREE.BoxGeometry(.22,.13,.39),mat(0x24282a),foot,[0,0,-.06]);
-  mesh(new THREE.BoxGeometry(.2,.055,.2),mat(0x34393b),foot,[0,-.035,-.13]);
+  const thigh=new THREE.Group();thigh.position.set(side*.205,-.13,0);hips.add(thigh);
+  const upper=limb(thigh,.55,.17,tone);upper.position.y=-.25;
+  const knee=new THREE.Group();knee.position.y=-.49;thigh.add(knee);
+  mesh(new THREE.SphereGeometry(.135,14,10),tone,knee);
+  const shin=limb(knee,.52,.125,tone);shin.position.y=-.25;
+  const foot=new THREE.Group();foot.position.set(0,-.52,-.105);knee.add(foot);
+  mesh(new THREE.BoxGeometry(.24,.14,.39),glove,foot,[0,0,-.06]);
+  mesh(new THREE.BoxGeometry(.22,.045,.2),seam,foot,[0,-.045,-.13]);
   legs.push({thigh,knee,foot,side});
  }
- return {team,root,hips,torso,head,arms,legs,hp:100,stun:0,attack:null,attackTime:0,skin,baseX:x,baseYaw:yaw,flash:0,ragdoll:0,velocity:new THREE.Vector3(),angularVelocity:0}
+ return {team,root,hips,torso,head,arms,legs,hp:100,stun:0,attack:null,attackTime:0,skin:tone,baseX:x,baseYaw:yaw,flash:0,ragdoll:0,velocity:new THREE.Vector3(),angularVelocity:0}
 }
 const red=makeFighter('red',-1.35,-Math.PI/2,skinA,redMat,redMat),blue=makeFighter('blue',1.35,Math.PI/2,skinB,blueMat,blueMat);
 let selected=red,active=false,elapsed=0;const clock=new THREE.Clock();const keys={};const moveState={up:false,down:false,left:false,right:false};
