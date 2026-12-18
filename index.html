@@ -227,7 +227,7 @@ backfist:{name:'BACKFIST',duration:.78,impact:.38,arm:0,shoulder:[-.1,.5,-2.15],
 spinningKick:{name:'SPIN KICK',duration:1.05,impact:.56,leg:0,hip:[-1.15,-.2,-1.65],knee:[.2,0,0],torso:-1.2,spin:1.35,damage:14,reach:1.9}
 };
 function toast(t){const el=document.querySelector('#toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,850)}
-function attack(f,key){if(!active||f.attack||f.stun>0||f.ragdoll>0)return;const def=attackDefs[key];if(!def)return;f.attack={key,def,hit:false};f.attackTime=0;toast((f===selected?'YOU: ':'CPU: ')+def.name)}
+function attack(f,key){if(!active||f.attack||f.stun>0||f.ragdoll>0)return;const def=attackDefs[key];if(!def)return;f.attack={key,def,hit:false};f.attackTime=0;f.attackOrigin=f.root.position.clone();f.attackYaw=f.root.rotation.y;toast((f===selected?'YOU: ':'CPU: ')+def.name)}
 function switchFighter(){selected=selected===red?blue:red;document.querySelector('#status').textContent='CONTROLLING '+selected.team.toUpperCase();toast(selected.team.toUpperCase()+' FIGHTER')}
 document.querySelector('#switch').onclick=switchFighter;
 document.querySelector('#start').onclick=()=>{active=!active;document.querySelector('#start').textContent=active?'PAUSE':'RESUME';document.querySelector('#status').textContent=active?'LIVE • '+selected.team.toUpperCase()+' PLAYER':'PAUSED';if(active)toast('FIGHT!')};
@@ -238,36 +238,148 @@ addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(keyAttack[e.key
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.querySelectorAll('.move').forEach(b=>{const d=b.dataset.dir;const down=e=>{e.preventDefault();moveState[d]=true};const up=e=>{e.preventDefault();moveState[d]=false};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)});
 function smooth(t){return t*t*(3-2*t)}function mix(a,b,t){return a+(b-a)*t}
-function resetPose(f){for(const a of f.arms){a.shoulder.rotation.set(-.25,0,a.side*.13);a.elbow.rotation.set(-.35,0,0);a.wrist.rotation.set(0,0,0)}for(const l of f.legs){l.thigh.rotation.set(0,0,l.side*.04);l.knee.rotation.set(.08,0,0)}f.torso.rotation.set(0,0,0);f.hips.rotation.set(0,0,0);f.head.rotation.set(0,0,0)}
-function animateAttack(f,dt){if(!f.attack)return;const a=f.attack,def=a.def;a.f=f;f.attackTime+=dt;const t=Math.min(1,f.attackTime/def.duration);
-const wind=smooth(Math.min(1,t/.24)),launch=smooth(Math.max(0,Math.min(1,(t-.18)/.25))),impact=smooth(Math.max(0,Math.min(1,(t-.39)/.13))),follow=smooth(Math.max(0,Math.min(1,(t-.51)/.22))),recover=smooth(Math.max(0,Math.min(1,(t-.72)/.28)));
-const extension=Math.max(0,launch-follow*.32)*(1-recover*.55),power=Math.sin(Math.PI*Math.min(1,t));
-resetPose(f);
-f.torso.rotation.y=(def.spin||0)*(launch*.72+follow*.28)*(1-recover);
-f.torso.rotation.z=(def.torso||0)*(wind*.22+launch*.88)*(1-recover*.35);
-f.hips.rotation.y=(def.spin||0)*(.25*launch+.75*follow)*(1-recover);
-
-if(def.arm!==undefined){const arm=f.arms[def.arm];const s=def.shoulder,e=def.elbow;arm.shoulder.rotation.x=mix(-.25,s[0]*-.38,wind)*(1-launch)+s[0]*extension;arm.shoulder.rotation.y=s[1]*(launch*.75+follow*.25)*(1-recover);arm.shoulder.rotation.z=mix(arm.side*.13,s[2],extension);arm.elbow.rotation.x=mix(-.35,e[0]*.35,wind)*(1-launch)+e[0]*extension;arm.elbow.rotation.y=e[1]*(launch*.75+follow*.25)*(1-recover);arm.elbow.rotation.z=e[2]*extension;arm.wrist.rotation.x=-.18*impact*(1-recover);const other=f.arms[1-def.arm];other.shoulder.rotation.z=-.45*launch;other.elbow.rotation.x=-.65*launch}
-if(def.leg!==undefined){const leg=f.legs[def.leg];leg.thigh.rotation.x=def.hip[0]*(wind*.22+extension)*(1-recover*.6);leg.thigh.rotation.y=def.hip[1]*(launch*.7+follow*.3)*(1-recover);leg.thigh.rotation.z=def.hip[2]*(launch*.7+follow*.3)*(1-recover);leg.knee.rotation.x=def.knee[0]*(wind*.3+extension)*(1-recover*.6);f.arms[0].shoulder.rotation.z=-.8*launch;f.arms[1].shoulder.rotation.z=.8*launch}
-if(t>=def.impact/def.duration&&!a.hit){a.hit=true;const target=f===red?blue:red;const d=target.root.position.distanceTo(f.root.position);if(d<def.reach+1.1){target.hp=Math.max(0,target.hp-def.damage);target.stun=.5;target.ragdoll=Math.max(target.ragdoll,def.damage>=12?1.15:.82);const away=target.root.position.clone().sub(f.root.position).normalize();target.velocity.add(new THREE.Vector3(away.x*(2.5+def.damage*.13),def.damage>=12?2.8:1.5,away.z*(2.5+def.damage*.13)));target.angularVelocity+=(Math.random()-.5)*5;target.flash=.28;target.hitReact={time:.42,side:Math.sign(away.x)||1};f.followThrough=.24;toast(def.name+' • CONNECT')}}if(t>=1){f.attack=null;resetPose(f)}}
-function moveFighter(f,dt,isPlayer){if(f.stun>0||f.ragdoll>0)return;let mx=0,mz=0;if(isPlayer){mx=(keys.d||keys.arrowright||moveState.right?1:0)-(keys.a||keys.arrowleft||moveState.left?1:0);mz=(keys.s||keys.arrowdown||moveState.down?1:0)-(keys.w||keys.arrowup||moveState.up?1:0)}else{const opponent=f===red?blue:red;const dx=opponent.root.position.x-f.root.position.x;mx=Math.sign(dx)*.42;mz=Math.sin(elapsed*1.2)*.12;if(active&&!f.attack&&Math.random()<.012){const choices=['jab','cross','leadHook','rearHook','uppercut','bodyShot','overhand','frontKick','roundKick','knee','backfist','spinningKick'];attack(f,choices[Math.floor(Math.random()*choices.length)])}}
-if(f.attack){mx*=.2;mz*=.2}const len=Math.hypot(mx,mz);if(len>0){mx/=Math.max(1,len);mz/=Math.max(1,len);f.root.position.x+=mx*dt*2.6;f.root.position.z+=mz*dt*2.2;f.root.rotation.y=THREE.MathUtils.damp(f.root.rotation.y,Math.atan2(-mx,-mz),dt,8);f.hips.rotation.z=Math.sin(elapsed*11)*.045;f.legs[0].thigh.rotation.x=Math.sin(elapsed*10)*.28;f.legs[1].thigh.rotation.x=-Math.sin(elapsed*10)*.28}else if(!f.attack)resetPose(f);f.root.position.x=THREE.MathUtils.clamp(f.root.position.x,-4.4,4.4);f.root.position.z=THREE.MathUtils.clamp(f.root.position.z,-3.9,3.9)}
+function resetPose(f){for(const a of f.arms){a.shoulder.rotation.set(-.28,0,a.side*.1);a.elbow.rotation.set(-.72,0,0);a.wrist.rotation.set(0,0,0)}for(const l of f.legs){l.thigh.rotation.set(0,0,l.side*.035);l.knee.rotation.set(.12,0,0);l.foot.rotation.set(0,0,0)}f.torso.rotation.set(0,0,0);f.hips.rotation.set(0,0,0);f.head.rotation.set(0,0,0)}
+function animateAttack(f,dt){
+ if(!f.attack)return;
+ const a=f.attack,def=a.def;
+ f.attackTime+=dt;
+ const t=Math.min(1,f.attackTime/def.duration);
+ const wind=smooth(Math.min(1,t/.25));
+ const strike=smooth(Math.max(0,Math.min(1,(t-.2)/.22)));
+ const follow=smooth(Math.max(0,Math.min(1,(t-.4)/.2)));
+ const recover=smooth(Math.max(0,Math.min(1,(t-.68)/.32)));
+ const activeMove=(1-recover);
+ resetPose(f);
+ // Weight transfer and whole-body follow-through, with a small step into range.
+ const forward=new THREE.Vector3(-Math.sin(f.attackYaw),0,-Math.cos(f.attackYaw));
+ const lunge=Math.sin(Math.PI*Math.min(1,t))*.22;
+ f.root.position.copy(f.attackOrigin).addScaledVector(forward,lunge);
+ f.root.rotation.y=f.attackYaw+(def.spin||0)*(strike*.7+follow*.3);
+ f.hips.rotation.y=(def.spin||0)*(.3*strike+.7*follow);
+ f.hips.rotation.z=(def.torso||0)*.12*activeMove;
+ f.torso.rotation.y=(def.spin||0)*(.25*strike+.75*follow);
+ f.torso.rotation.z=(def.torso||0)*(.22*wind+.9*strike+.35*follow)*(1-recover*.75);
+ f.torso.rotation.x=-.12*wind+.16*follow;
+ f.head.rotation.z=-f.torso.rotation.z*.22;
+ if(def.arm!==undefined){
+  const arm=f.arms[def.arm],other=f.arms[1-def.arm],s=def.shoulder,e=def.elbow;
+  // Draw back, extend through the beat, then let the arm travel past the target before recovery.
+  arm.shoulder.rotation.x=mix(-.28,s[0]*-.42,wind)*(1-strike)+s[0]*strike*(1-recover*.55)+s[0]*.28*follow;
+  arm.shoulder.rotation.y=s[1]*(strike*.7+follow*.3)*(1-recover*.6);
+  arm.shoulder.rotation.z=mix(arm.side*.1,s[2],strike)*(1-recover*.45)+s[2]*.18*follow;
+  arm.elbow.rotation.x=mix(-.72,e[0]*.35,wind)*(1-strike)+e[0]*strike*(1-recover*.55)+e[0]*.22*follow;
+  arm.elbow.rotation.y=e[1]*(strike*.7+follow*.3)*(1-recover);
+  arm.elbow.rotation.z=e[2]*strike*(1-recover*.5);
+  arm.wrist.rotation.x=-.22*strike+.12*follow;
+  other.shoulder.rotation.z=-.42*strike;
+  other.shoulder.rotation.x=-.25*wind-.18*follow;
+  other.elbow.rotation.x=-.85*strike;
+ }
+ if(def.leg!==undefined){
+  const leg=f.legs[def.leg],plant=f.legs[1-def.leg];
+  leg.thigh.rotation.x=def.hip[0]*(.2*wind+.9*strike+.25*follow)*(1-recover*.7);
+  leg.thigh.rotation.y=def.hip[1]*(strike*.7+follow*.3)*(1-recover);
+  leg.thigh.rotation.z=def.hip[2]*(strike*.7+follow*.3)*(1-recover);
+  leg.knee.rotation.x=def.knee[0]*(.2*wind+.9*strike+.2*follow)*(1-recover*.65);
+  leg.foot.rotation.x=-.25*strike;
+  plant.thigh.rotation.x=-.22*strike;
+  f.arms[0].shoulder.rotation.z=-.7*strike;
+  f.arms[1].shoulder.rotation.z=.7*strike;
+ }
+ if(t>=def.impact/def.duration&&!a.hit){
+  a.hit=true;
+  const target=f===red?blue:red;
+  const d=target.root.position.distanceTo(f.root.position);
+  if(d<def.reach+1.1){
+   target.hp=Math.max(0,target.hp-def.damage);
+   const away=target.root.position.clone().sub(f.root.position).normalize();
+   target.hitReact={time:.48,side:Math.sign(away.x)||1,power:def.damage/14};
+   target.stun=Math.max(target.stun,.32);
+   target.velocity.add(new THREE.Vector3(away.x*(1.8+def.damage*.11),def.damage>=12?3.1:1.05,away.z*(1.8+def.damage*.11)));
+   // Heavy connections can topple the opponent; lighter hits make them recoil and regain balance.
+   if(def.damage>=12||target.hp<=18){target.ragdoll=Math.max(target.ragdoll,1.25);target.angularVelocity+=(Math.random()-.5)*5}
+   target.flash=.2;
+   f.followThrough=.28;
+   toast(def.name+' • CONNECT');
+  }
+ }
+ if(t>=1){f.root.position.copy(f.attackOrigin);f.attack=null;resetPose(f)}
+}
+function moveFighter(f,dt,isPlayer){
+ if(f.stun>0||f.ragdoll>0||f.attack)return;
+ let mx=0,mz=0;
+ if(isPlayer){
+  mx=(keys.d||keys.arrowright||moveState.right?1:0)-(keys.a||keys.arrowleft||moveState.left?1:0);
+  mz=(keys.s||keys.arrowdown||moveState.down?1:0)-(keys.w||keys.arrowup||moveState.up?1:0);
+ }else{
+  const opponent=f===red?blue:red,dx=opponent.root.position.x-f.root.position.x;
+  mx=Math.sign(dx)*.42;mz=Math.sin(elapsed*1.2)*.12;
+  if(active&&!f.attack&&Math.random()<.012){
+   const choices=Object.keys(attackDefs);attack(f,choices[Math.floor(Math.random()*choices.length)]);
+  }
+ }
+ const len=Math.hypot(mx,mz),moving=len>.05;
+ const phase=elapsed*10+(f===blue?1.3:0);
+ if(moving){
+  mx/=Math.max(1,len);mz/=Math.max(1,len);
+  f.root.position.x+=mx*dt*2.35;f.root.position.z+=mz*dt*1.95;
+  f.root.rotation.y=THREE.MathUtils.damp(f.root.rotation.y,Math.atan2(-mx,-mz),dt,8);
+  const stride=Math.sin(phase);
+  f.hips.position.y=.98+Math.abs(stride)*.045;
+  f.hips.rotation.z=-mx*.08+Math.sin(phase*.5)*.025;
+  f.legs[0].thigh.rotation.x=stride*.42;
+  f.legs[1].thigh.rotation.x=-stride*.42;
+  f.legs[0].knee.rotation.x=Math.max(0,-stride)*.55;
+  f.legs[1].knee.rotation.x=Math.max(0,stride)*.55;
+  f.torso.rotation.z=-mx*.07+Math.sin(phase)*.025;
+  f.arms[0].shoulder.rotation.x=-.28-Math.sin(phase)*.12;
+  f.arms[1].shoulder.rotation.x=-.28+Math.sin(phase)*.12;
+  f.arms[0].elbow.rotation.x=-.72;f.arms[1].elbow.rotation.x=-.72;
+ }else{
+  f.hips.position.y=.98+Math.sin(elapsed*5.5)*.018;
+  f.hips.rotation.z=Math.sin(elapsed*3.5)*.012;
+  f.torso.rotation.z=Math.sin(elapsed*5.5)*.018;
+  f.head.rotation.z=Math.sin(elapsed*3.2)*.018;
+  for(const a of f.arms){a.shoulder.rotation.x=-.28+Math.sin(elapsed*5+a.side)*.025;a.shoulder.rotation.z=a.side*.1;a.elbow.rotation.x=-.72+Math.sin(elapsed*4+a.side)*.025}
+  for(const l of f.legs){l.thigh.rotation.x=Math.sin(elapsed*5+l.side)*.025;l.knee.rotation.x=.12}
+ }
+ f.root.position.x=THREE.MathUtils.clamp(f.root.position.x,-4.4,4.4);
+ f.root.position.z=THREE.MathUtils.clamp(f.root.position.z,-3.9,3.9);
+}
 let theta=.22,phi=.30,dist=10.8,down=false,lastX=0,lastY=0;function cameraUpdate(){camera.position.set(Math.sin(theta)*Math.cos(phi)*dist,Math.sin(phi)*dist+1,Math.cos(theta)*Math.cos(phi)*dist);camera.lookAt(0,1.12,0)}cameraUpdate();
 renderer.domElement.addEventListener('pointerdown',e=>{down=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>down=false);renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;theta-=(e.clientX-lastX)*.008;phi=THREE.MathUtils.clamp(phi+(e.clientY-lastY)*.006,.12,1.15);lastX=e.clientX;lastY=e.clientY;cameraUpdate()});renderer.domElement.addEventListener('wheel',e=>{dist=THREE.MathUtils.clamp(dist+e.deltaY*.015,8,22);cameraUpdate()});
 function updateRagdoll(f,dt){
  if(f.ragdoll>0){
   f.ragdoll=Math.max(0,f.ragdoll-dt);
-  f.velocity.y-=9.8*dt;f.root.position.addScaledVector(f.velocity,dt);f.velocity.multiplyScalar(Math.pow(.12,dt));
-  if(f.root.position.y<0){f.root.position.y=0;if(f.velocity.y<0)f.velocity.y*=-.18;f.velocity.x*=.72;f.velocity.z*=.72}
-  const fall=smooth(Math.min(1,(.95-f.ragdoll)/.2));
-  const recover=smooth(Math.max(0,1-f.ragdoll/.4));
-  f.root.rotation.z=THREE.MathUtils.damp(f.root.rotation.z,(f.angularVelocity>=0?-1:1)*fall*.92*(1-recover),dt,5);
-  f.root.rotation.x=THREE.MathUtils.damp(f.root.rotation.x,fall*.28*(1-recover),dt,5);
-  f.torso.rotation.x=THREE.MathUtils.damp(f.torso.rotation.x,-fall*.38,dt,4);
-  f.head.rotation.x=THREE.MathUtils.damp(f.head.rotation.x,fall*.22,dt,4);
-  for(const a of f.arms){a.shoulder.rotation.z=THREE.MathUtils.damp(a.shoulder.rotation.z,a.side*(.7+fall*.9),dt,4);a.shoulder.rotation.x=THREE.MathUtils.damp(a.shoulder.rotation.x,-.6+fall*.5,dt,4);a.elbow.rotation.x=THREE.MathUtils.damp(a.elbow.rotation.x,-1.15+Math.sin(elapsed*17+a.side)*.25,dt,4)}
-  for(const l of f.legs){l.thigh.rotation.x=THREE.MathUtils.damp(l.thigh.rotation.x,l.side*.4+fall*.65,dt,4);l.knee.rotation.x=THREE.MathUtils.damp(l.knee.rotation.x,.85+fall*.55,dt,4)}
-  if(f.ragdoll<.02){f.ragdoll=0;f.root.position.y=0;f.root.rotation.set(0,f.root.rotation.y,0);f.velocity.set(0,0,0);f.angularVelocity=0;f.stun=0;resetPose(f)}
+  f.velocity.y-=9.8*dt;f.root.position.addScaledVector(f.velocity,dt);f.velocity.multiplyScalar(Math.pow(.16,dt));
+  if(f.root.position.y<0){f.root.position.y=0;if(f.velocity.y<0)f.velocity.y*=-.2;f.velocity.x*=.72;f.velocity.z*=.72}
+  const fall=smooth(Math.min(1,(1.05-f.ragdoll)/.22));
+  const recover=smooth(Math.max(0,1-f.ragdoll/.42));
+  f.root.rotation.z=THREE.MathUtils.damp(f.root.rotation.z,(f.angularVelocity>=0?-1:1)*fall*.9*(1-recover),dt,4);
+  f.root.rotation.x=THREE.MathUtils.damp(f.root.rotation.x,fall*.24*(1-recover),dt,4);
+  f.torso.rotation.x=THREE.MathUtils.damp(f.torso.rotation.x,-fall*.55*(1-recover),dt,4);
+  f.head.rotation.x=THREE.MathUtils.damp(f.head.rotation.x,fall*.3,dt,4);
+  for(const a of f.arms){
+   a.shoulder.rotation.z=THREE.MathUtils.damp(a.shoulder.rotation.z,a.side*(.65+fall*1.05),dt,3.5);
+   a.shoulder.rotation.x=THREE.MathUtils.damp(a.shoulder.rotation.x,-.55+Math.sin(elapsed*18+a.side)*.2,dt,3.5);
+   a.elbow.rotation.x=THREE.MathUtils.damp(a.elbow.rotation.x,-1.1+Math.sin(elapsed*15+a.side)*.3,dt,3.5);
+  }
+  for(const l of f.legs){
+   l.thigh.rotation.x=THREE.MathUtils.damp(l.thigh.rotation.x,l.side*.35+fall*.75+Math.sin(elapsed*13+l.side)*.12,dt,3.5);
+   l.knee.rotation.x=THREE.MathUtils.damp(l.knee.rotation.x,.75+fall*.65,dt,3.5);
+  }
+  if(f.ragdoll<.02){
+   f.ragdoll=0;f.root.position.y=0;f.root.rotation.set(0,f.root.rotation.y,0);
+   f.velocity.set(0,0,0);f.angularVelocity=0;f.stun=0;f.hitReact=null;f.hips.position.y=.98;resetPose(f);
+  }
+ }else if(f.hitReact&&f.hitReact.time>0){
+  const h=f.hitReact;h.time=Math.max(0,h.time-dt);const strength=h.power*Math.min(1,h.time/.2);
+  f.torso.rotation.z=THREE.MathUtils.damp(f.torso.rotation.z,-h.side*.42*strength,dt,9);
+  f.torso.rotation.x=THREE.MathUtils.damp(f.torso.rotation.x,.18*strength,dt,8);
+  f.head.rotation.z=THREE.MathUtils.damp(f.head.rotation.z,h.side*.22*strength,dt,8);
+  for(const a of f.arms){a.shoulder.rotation.z=THREE.MathUtils.damp(a.shoulder.rotation.z,a.side*.42*strength,dt,7);a.elbow.rotation.x=THREE.MathUtils.damp(a.elbow.rotation.x,-.45-.25*strength,dt,7)}
+  f.root.position.x+=f.velocity.x*dt*.25;f.root.position.z+=f.velocity.z*dt*.25;
+  if(h.time<=0){f.hitReact=null;f.velocity.multiplyScalar(.25)}
  }else if(f.stun>0){f.stun=Math.max(0,f.stun-dt)}
  if(f.flash>0)f.flash=Math.max(0,f.flash-dt);
 }
