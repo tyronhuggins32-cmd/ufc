@@ -124,6 +124,10 @@ function makeFighter(team,x,yaw,skin,shorts,glove){
   new THREE.Vector2(.27,.91),new THREE.Vector2(.16,.94),new THREE.Vector2(.08,.93)
  ],20);
  mesh(torsoGeo,tone,torso,[0,0,0]);
+ torso.scale.set(.88,.96,.94); // leaner, more athletic proportions
+ // Subtle fabric-free anatomical landmarks and skin folds for a less plastic finish.
+ mesh(new THREE.CapsuleGeometry(.018,.22,4,8),toneLight,torso,[0,.56,-.205]);
+ mesh(new THREE.SphereGeometry(.035,12,8),toneShade,torso,[0,.31,-.21]).scale.set(1,.7,.3);
  // Pectoral contours, clavicles and restrained abdominal definition.
  for(const side of [-1,1]){
   mesh(new THREE.SphereGeometry(.155,18,14),tone,torso,[side*.17,.68,-.105]).scale.set(1.1,.68,.42);
@@ -155,6 +159,23 @@ function makeFighter(team,x,yaw,skin,shorts,glove){
  }else{
   mesh(new THREE.SphereGeometry(.075,12,8),darkHair,head,[0,-.04,-.11]).scale.set(1,.4,.55);
  }
+ // Padded MMA sparring headgear: open face, crown shell, ear guards and chin strap.
+ const gearColor=mat(team==='red'?0x711f25:0x174b7d,.48,.08);
+ const gearTrim=mat(team==='red'?0xd94a43:0x55a9e8,.42,.12);
+ hair.visible=false;
+ const crown=mesh(new THREE.SphereGeometry(.192,24,16,0,Math.PI*2,0,1.42),gearColor,head,[0,.17,.005]);
+ crown.scale.set(1.02,.92,1.02);
+ mesh(new THREE.BoxGeometry(.29,.055,.045),gearTrim,head,[0,.17,-.163]);
+ for(const side of [-1,1]){
+  // Padded ear cups with a recessed center detail.
+  mesh(new THREE.SphereGeometry(.067,16,12),gearColor,head,[side*.174,.075,.005]).scale.set(.58,1.08,.9);
+  mesh(new THREE.TorusGeometry(.031,.009,8,16),gearTrim,head,[side*.181,.075,-.035]).rotation.y=Math.PI/2;
+  // Side cheek padding and visible retention strap.
+  mesh(new THREE.BoxGeometry(.055,.12,.075),gearColor,head,[side*.135,-.015,-.105]).rotation.z=side*.18;
+  const strap=mesh(new THREE.BoxGeometry(.025,.16,.025),gearTrim,head,[side*.12,-.075,-.105]);strap.rotation.z=side*.28;
+ }
+ mesh(new THREE.BoxGeometry(.19,.035,.035),gearColor,head,[0,-.12,-.105]);
+ mesh(new THREE.BoxGeometry(.09,.025,.02),gearTrim,head,[0,-.125,-.127]);
  const arms=[];
  for(const side of [-1,1]){
   const shoulder=new THREE.Group();shoulder.position.set(side*.365,.79,0);torso.add(shoulder);
