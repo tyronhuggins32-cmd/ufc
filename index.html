@@ -131,13 +131,13 @@ function makeFighter(team,x,yaw,skin,shorts,glove){
   new THREE.Vector2(.27,.91),new THREE.Vector2(.16,.94),new THREE.Vector2(.08,.93)
  ],20);
  mesh(torsoGeo,tone,torso,[0,0,0]);
- torso.scale.set(.88,.96,.94); // leaner, more athletic proportions
+ torso.scale.set(.76,.96,.92); // narrower rib cage and waist; preserve shoulder width
  // Subtle fabric-free anatomical landmarks and skin folds for a less plastic finish.
  mesh(new THREE.CapsuleGeometry(.018,.22,4,8),toneLight,torso,[0,.56,-.205]);
  mesh(new THREE.SphereGeometry(.035,12,8),toneShade,torso,[0,.31,-.21]).scale.set(1,.7,.3);
  // Pectoral contours, clavicles and restrained abdominal definition.
  for(const side of [-1,1]){
-  mesh(new THREE.SphereGeometry(.155,18,14),tone,torso,[side*.17,.68,-.105]).scale.set(1.1,.68,.42);
+  mesh(new THREE.SphereGeometry(.137,18,14),tone,torso,[side*.145,.68,-.105]).scale.set(1.05,.66,.40);
   mesh(new THREE.CapsuleGeometry(.025,.17,4,8),toneLight,torso,[side*.115,.82,-.13]).rotation.z=side*.75;
   for(let row=0;row<2;row++)mesh(new THREE.SphereGeometry(.052,12,10),toneLight,torso,[side*.075,.39-row*.105,-.226]).scale.set(1,.72,.24);
   mesh(new THREE.SphereGeometry(.07,14,10),tone,torso,[side*.265,.38,-.04]).scale.set(.55,1.7,.7);
@@ -194,7 +194,7 @@ function makeFighter(team,x,yaw,skin,shorts,glove){
  mesh(new THREE.CapsuleGeometry(.035,.22,5,10),tone,torso,[-.065,.91,-.055]).rotation.z=-.18;
  mesh(new THREE.CapsuleGeometry(.035,.22,5,10),tone,torso,[.065,.91,-.055]).rotation.z=.18;
  for(const side of [-1,1]){
-  mesh(new THREE.SphereGeometry(.145,20,14),toneLight,torso,[side*.155,.665,-.17]).scale.set(1.08,.62,.32);
+  mesh(new THREE.SphereGeometry(.126,20,14),toneLight,torso,[side*.135,.665,-.17]).scale.set(1.02,.60,.30);
   mesh(new THREE.SphereGeometry(.024,12,8),toneShade,torso,[side*.155,.65,-.273]).scale.set(1,.85,.35);
   mesh(new THREE.SphereGeometry(.012,10,8),toneLight,torso,[side*.155,.65,-.282]);
   for(let row=0;row<3;row++){
@@ -211,8 +211,8 @@ function makeFighter(team,x,yaw,skin,shorts,glove){
  // Distinct fighter tattoos on the outer upper arm, built from raised dark ink strokes.
  const arms=[];
  for(const side of [-1,1]){
-  const shoulder=new THREE.Group();shoulder.position.set(side*.365,.79,0);torso.add(shoulder);
-  mesh(new THREE.SphereGeometry(.135,18,14),tone,shoulder).scale.set(1.05,1.05,.95);
+  const shoulder=new THREE.Group();shoulder.position.set(side*.325,.79,0);torso.add(shoulder);
+  mesh(new THREE.SphereGeometry(.119,18,14),tone,shoulder).scale.set(1.02,1.02,.92);
   if((team==='red'&&side===-1)||(team==='blue'&&side===1)){
    for(let mark=0;mark<4;mark++){
     const tattoo=mesh(new THREE.BoxGeometry(.012,.105,.008),ink,shoulder,[side*(.085+mark*.012),-.02,-.092]);
@@ -376,20 +376,22 @@ function moveFighter(f,dt,isPlayer){
   const stride=Math.sin(phase);
   f.hips.position.y=.98+Math.abs(stride)*.045;
   f.hips.rotation.z=-mx*.08+Math.sin(phase*.5)*.025;
-  f.legs[0].thigh.rotation.x=stride*.42;
-  f.legs[1].thigh.rotation.x=-stride*.42;
-  f.legs[0].knee.rotation.x=Math.max(0,-stride)*.55;
-  f.legs[1].knee.rotation.x=Math.max(0,stride)*.55;
+  f.legs[0].thigh.rotation.x=stride*.48;
+  f.legs[1].thigh.rotation.x=-stride*.48;
+  f.legs[0].knee.rotation.x=Math.max(0,-stride)*.68;
+  f.legs[1].knee.rotation.x=Math.max(0,stride)*.68;
   f.torso.rotation.z=-mx*.07+Math.sin(phase)*.025;
-  f.arms[0].shoulder.rotation.x=-.28-Math.sin(phase)*.12;
-  f.arms[1].shoulder.rotation.x=-.28+Math.sin(phase)*.12;
-  f.arms[0].elbow.rotation.x=-.72;f.arms[1].elbow.rotation.x=-.72;
+  // Reciprocal shoulder-driven arm swing with bent elbows; hands stay close to guard height.
+  f.arms[0].shoulder.rotation.x=.18+Math.sin(phase+Math.PI)*.52;
+  f.arms[1].shoulder.rotation.x=.18+Math.sin(phase)*.52;
+  f.arms[0].shoulder.rotation.z=-.10;f.arms[1].shoulder.rotation.z=.10;
+  f.arms[0].elbow.rotation.x=-.95;f.arms[1].elbow.rotation.x=-.95;
  }else{
   f.hips.position.y=.98+Math.sin(elapsed*5.5)*.018;
   f.hips.rotation.z=Math.sin(elapsed*3.5)*.012;
   f.torso.rotation.z=Math.sin(elapsed*5.5)*.018;
   f.head.rotation.z=Math.sin(elapsed*3.2)*.018;
-  for(const a of f.arms){a.shoulder.rotation.x=-.28+Math.sin(elapsed*5+a.side)*.025;a.shoulder.rotation.z=a.side*.1;a.elbow.rotation.x=-.72+Math.sin(elapsed*4+a.side)*.025}
+  for(const a of f.arms){a.shoulder.rotation.x=.12+Math.sin(elapsed*3.2+a.side)*.018;a.shoulder.rotation.z=a.side*.1;a.elbow.rotation.x=-.92+Math.sin(elapsed*4+a.side)*.02}
   for(const l of f.legs){l.thigh.rotation.x=Math.sin(elapsed*5+l.side)*.025;l.knee.rotation.x=.12}
  }
  f.root.position.x=THREE.MathUtils.clamp(f.root.position.x,-4.4,4.4);
