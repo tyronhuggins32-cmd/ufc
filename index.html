@@ -116,6 +116,13 @@ function makeFighter(team,x,yaw,skin,shorts,glove){
   mesh(new THREE.BoxGeometry(.025,.27,.014),shortsTrim,hips,[side*.305,-.08,-.207]);
  }
  mesh(new THREE.BoxGeometry(.1,.045,.016),gold,hips,[0,-.08,-.211]);
+ // Side panels, seam piping, waistband stitching and corner insignia.
+ for(const side of [-1,1]){
+  mesh(new THREE.BoxGeometry(.085,.29,.012),shortsTrim,hips,[side*.265,-.08,-.211]);
+  mesh(new THREE.BoxGeometry(.018,.31,.014),seam,hips,[side*.31,-.08,-.215]);
+  for(let stitch=0;stitch<5;stitch++)mesh(new THREE.BoxGeometry(.018,.006,.008),shortsTrim,hips,[side*.18,-.18+stitch*.045,-.214]);
+ }
+ mesh(new THREE.BoxGeometry(.14,.055,.012),gearTrim,hips,[0,-.08,-.224]);
  // Tapered torso silhouette: narrow waist, broad rib cage and shoulders.
  const torso=new THREE.Group();torso.position.y=.13;hips.add(torso);
  const torsoGeo=new THREE.LatheGeometry([
@@ -176,10 +183,42 @@ function makeFighter(team,x,yaw,skin,shorts,glove){
  }
  mesh(new THREE.BoxGeometry(.19,.035,.035),gearColor,head,[0,-.12,-.105]);
  mesh(new THREE.BoxGeometry(.09,.025,.02),gearTrim,head,[0,-.125,-.127]);
+ // Padded forehead brow, cheek guards, adjustable chin strap and stitched seams.
+ mesh(new THREE.BoxGeometry(.24,.045,.035),gearColor,head,[0,.225,-.145]);
+ mesh(new THREE.BoxGeometry(.2,.012,.012),gearTrim,head,[0,.195,-.168]);
+ for(const side of [-1,1]){
+  mesh(new THREE.SphereGeometry(.045,14,10),gearColor,head,[side*.125,.015,-.135]).scale.set(.8,1.2,.65);
+  mesh(new THREE.BoxGeometry(.018,.11,.02),gearTrim,head,[side*.105,-.075,-.13]).rotation.z=side*.2;
+ }
+ // High-visibility human details: neck tendons, chest volume, abs, navel and skin folds.
+ mesh(new THREE.CapsuleGeometry(.035,.22,5,10),tone,torso,[-.065,.91,-.055]).rotation.z=-.18;
+ mesh(new THREE.CapsuleGeometry(.035,.22,5,10),tone,torso,[.065,.91,-.055]).rotation.z=.18;
+ for(const side of [-1,1]){
+  mesh(new THREE.SphereGeometry(.145,20,14),toneLight,torso,[side*.155,.665,-.17]).scale.set(1.08,.62,.32);
+  mesh(new THREE.SphereGeometry(.024,12,8),toneShade,torso,[side*.155,.65,-.273]).scale.set(1,.85,.35);
+  mesh(new THREE.SphereGeometry(.012,10,8),toneLight,torso,[side*.155,.65,-.282]);
+  for(let row=0;row<3;row++){
+   mesh(new THREE.BoxGeometry(.105,.065,.018),toneLight,torso,[side*.078,.48-row*.105,-.215]).scale.set(1,.78,1);
+  }
+  mesh(new THREE.CapsuleGeometry(.018,.22,4,8),toneShade,torso,[side*.245,.43,-.14]).rotation.z=side*.24;
+ }
+ mesh(new THREE.SphereGeometry(.025,12,8),toneShade,torso,[0,.28,-.226]).scale.set(.7,1,.3);
+ // Individual shoulder freckles / small healed marks add texture without clutter.
+ for(let i=0;i<5;i++){
+  const px=(i%2?1:-1)*(.27+(i%3)*.018),py=.72-(i%3)*.075;
+  mesh(new THREE.SphereGeometry(.009,8,6),toneShade,torso,[px,py,-.105]);
+ }
+ // Distinct fighter tattoos on the outer upper arm, built from raised dark ink strokes.
  const arms=[];
  for(const side of [-1,1]){
   const shoulder=new THREE.Group();shoulder.position.set(side*.365,.79,0);torso.add(shoulder);
   mesh(new THREE.SphereGeometry(.135,18,14),tone,shoulder).scale.set(1.05,1.05,.95);
+  if((team==='red'&&side===-1)||(team==='blue'&&side===1)){
+   for(let mark=0;mark<4;mark++){
+    const tattoo=mesh(new THREE.BoxGeometry(.012,.105,.008),ink,shoulder,[side*(.085+mark*.012),-.02,-.092]);
+    tattoo.rotation.z=-.35+mark*.12;
+   }
+  }
   const upper=limb(shoulder,.39,.105,tone);upper.position.y=-.17;
   mesh(new THREE.SphereGeometry(.105,14,10),toneLight,shoulder,[0,-.19,-.035]).scale.set(.72,1.5,.58);
   const elbow=new THREE.Group();elbow.position.y=-.34;shoulder.add(elbow);
@@ -189,8 +228,12 @@ function makeFighter(team,x,yaw,skin,shorts,glove){
   const wrist=new THREE.Group();wrist.position.y=-.32;elbow.add(wrist);
   mesh(new THREE.CylinderGeometry(.07,.08,.11,12),tone,wrist,[0,-.015,0]);
   mesh(new THREE.CylinderGeometry(.09,.085,.09,12),seam,wrist,[0,-.08,0]);
-  mesh(new THREE.SphereGeometry(.135,16,12),glove,wrist,[0,-.19,-.045]).scale.set(1,.9,1.1);
+  mesh(new THREE.SphereGeometry(.135,20,14),glove,wrist,[0,-.19,-.045]).scale.set(1,.9,1.1);
   mesh(new THREE.BoxGeometry(.15,.075,.12),glove,wrist,[0,-.22,-.085]);
+  // Glove cuff, piping and knuckle ridges make the equipment read clearly.
+  mesh(new THREE.CylinderGeometry(.096,.09,.105,16),shorts,wrist,[0,-.105,-.005]);
+  mesh(new THREE.TorusGeometry(.09,.012,8,18),shortsTrim,wrist,[0,-.06,-.005]);
+  for(let kn=0;kn<3;kn++)mesh(new THREE.SphereGeometry(.035,10,8),glove,wrist,[(kn-1)*.055,-.19,-.15]).scale.set(1,.72,.7);
   arms.push({shoulder,elbow,wrist,side});
  }
  const legs=[];
@@ -206,6 +249,12 @@ function makeFighter(team,x,yaw,skin,shorts,glove){
   const foot=new THREE.Group();foot.position.set(0,-.48,-.08);knee.add(foot);
   mesh(new THREE.BoxGeometry(.17,.105,.29),tone,foot,[0,0,-.055]);
   mesh(new THREE.SphereGeometry(.085,12,8),tone,foot,[0,-.015,-.16]).scale.set(1,.65,1.2);
+  // Separate toe forms and ankle tendons keep the feet from reading as blocks.
+  for(let toe=0;toe<4;toe++){
+   const tx=(toe-1.5)*.033;
+   mesh(new THREE.SphereGeometry(.027-(toe*.002),10,8),tone,foot,[tx,-.012,-.205]).scale.set(.72,.58,1.35);
+  }
+  mesh(new THREE.CapsuleGeometry(.012,.12,4,8),toneLight,foot,[0,.025,.025]);
   legs.push({thigh,knee,foot,side});
  }
  return {team,root,hips,torso,head,arms,legs,hp:100,stun:0,attack:null,attackTime:0,skin:tone,baseX:x,baseYaw:yaw,flash:0,ragdoll:0,velocity:new THREE.Vector3(),angularVelocity:0}
