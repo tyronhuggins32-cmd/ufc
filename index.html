@@ -122,7 +122,7 @@ function makeFighter(team,x,yaw,skin,shorts,glove){
   mesh(new THREE.BoxGeometry(.018,.31,.014),seam,hips,[side*.31,-.08,-.215]);
   for(let stitch=0;stitch<5;stitch++)mesh(new THREE.BoxGeometry(.018,.006,.008),shortsTrim,hips,[side*.18,-.18+stitch*.045,-.214]);
  }
- mesh(new THREE.BoxGeometry(.14,.055,.012),gearTrim,hips,[0,-.08,-.224]);
+ mesh(new THREE.BoxGeometry(.14,.055,.012),shortsTrim,hips,[0,-.08,-.224]);
  // Tapered torso silhouette: narrow waist, broad rib cage and shoulders.
  const torso=new THREE.Group();torso.position.y=.13;hips.add(torso);
  const torsoGeo=new THREE.LatheGeometry([
