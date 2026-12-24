@@ -9,12 +9,12 @@
 #title{position:fixed;top:16px;left:18px;z-index:2;pointer-events:none;text-shadow:0 2px 10px #0009}
 #title strong{font-size:clamp(17px,3vw,25px);font-weight:1000;letter-spacing:.16em}
 #title small{display:block;margin-top:4px;font-size:9px;letter-spacing:.22em;color:#d1d9ce}
-#help{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.08em;color:#fff;background:#101a;border:1px solid #ffffff30;border-radius:20px;padding:8px 13px;pointer-events:none;white-space:nowrap}
+#help{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.08em;color:#fff;background:#101a;border:1px solid #ffffff30;border-radius:20px;padding:8px 13px;pointer-events:none;white-space:nowrap}\n#movePad{position:fixed;left:22px;bottom:28px;width:126px;height:126px;border-radius:50%;border:2px solid #ffffff55;background:#101a;z-index:5;touch-action:none;display:grid;place-items:center;box-shadow:0 5px 22px #0006}\n#stick{width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,#74b9f4,#2166a7);border:2px solid #d9efff;box-shadow:0 3px 12px #0008;pointer-events:none}\n#moveLabel{position:fixed;left:22px;bottom:162px;color:#fff;font-size:9px;letter-spacing:.14em;text-shadow:0 2px 5px #000;z-index:5}\n@media(max-width:600px){#help{bottom:12px;left:auto;right:12px;transform:none;font-size:8px}#movePad{left:16px;bottom:22px;width:116px;height:116px}#moveLabel{left:18px;bottom:145px}}
 </style>
 </head>
 <body>
 <div id="title"><strong>BEAN ARENA</strong><small>3D BEAN CHARACTERS • LIVE CROWD</small></div>
-<div id="help">DRAG TO LOOK AROUND • SCROLL TO ZOOM</div>
+<div id="help">WASD / ARROWS OR JOYSTICK TO MOVE • DRAG TO LOOK</div>\n<div id="moveLabel">MOVE BLUE BEAN</div><div id="movePad"><div id="stick"></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -116,7 +116,31 @@ renderer.domElement.addEventListener('pointerup',()=>dragging=false);
 renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
 renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;theta-=(e.clientX-lastX)*.008;phi=THREE.MathUtils.clamp(phi+(e.clientY-lastY)*.006,.12,1.15);lastX=e.clientX;lastY=e.clientY;cameraUpdate()});
 renderer.domElement.addEventListener('wheel',e=>{dist=THREE.MathUtils.clamp(dist+e.deltaY*.015,11,28);cameraUpdate()},{passive:true});
-function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();for(const c of crowd){const bob=Math.abs(Math.sin(t*2.8+c.phase))*.075;c.bean.position.y=bob;c.bean.rotation.z=Math.sin(t*2.1+c.phase)*.035;c.bean.scale.y=.72+Math.sin(t*2.8+c.phase)*.018;}renderer.render(scene,camera)}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033),t=clock.elapsedTime;
+ // Combine keyboard and touch input, normalized so diagonals are not faster.
+ let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveInput.x;
+ let iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)-moveInput.y;
+ const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
+ const accel=13.5,topSpeed=4.2;
+ velocity.x+=ix*accel*dt;velocity.z+=iz*accel*dt;
+ const drag=Math.exp(-(il>.06?1.9:5.8)*dt);velocity.x*=drag;velocity.z*=drag;
+ const speed=Math.hypot(velocity.x,velocity.z);if(speed>topSpeed){velocity.x*=topSpeed/speed;velocity.z*=topSpeed/speed}
+ blueBean.position.x+=velocity.x*dt;blueBean.position.z+=velocity.z*dt;
+ // Keep the character inside all eight sides of the octagon with a soft, bouncy impact.
+ const arenaR=5.22,margin=.58*1.35;
+ for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4,nx=Math.cos(a),nz=Math.sin(a),limit=arenaR-margin,distToEdge=blueBean.position.x*nx+blueBean.position.z*nz;if(distToEdge>limit){blueBean.position.x-=(distToEdge-limit)*nx;blueBean.position.z-=(distToEdge-limit)*nz;const vn=velocity.x*nx+velocity.z*nz;if(vn>0){velocity.x-=1.42*vn*nx;velocity.z-=1.42*vn*nz}}}
+ // Solid-body collision against the red bean: resolve overlap and transfer momentum.
+ const dx=blueBean.position.x-redBean.position.x,dz=blueBean.position.z-redBean.position.z,d=Math.hypot(dx,dz),minD=1.12;
+ if(d<minD&&d>.0001){const nx=dx/d,nz=dz/d,overlap=minD-d;blueBean.position.x+=nx*overlap;blueBean.position.z+=nz*overlap;const vn=velocity.x*nx+velocity.z*nz;if(vn<0){velocity.x-=1.55*vn*nx;velocity.z-=1.55*vn*nz}}
+ // Ground contact and subtle inertial lean/squash make movement feel weighty.
+ const moving=Math.min(1,Math.hypot(velocity.x,velocity.z)/topSpeed);
+ blueBean.position.y=0;
+ const targetYaw=Math.atan2(velocity.x,velocity.z);if(moving>.025){let diff=((targetYaw-blueBean.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;blueBean.rotation.y+=diff*Math.min(1,dt*10)}
+ blueBean.rotation.z=THREE.MathUtils.lerp(blueBean.rotation.z,-velocity.x*.045,Math.min(1,dt*7));
+ blueBean.rotation.x=THREE.MathUtils.lerp(blueBean.rotation.x,velocity.z*.045,Math.min(1,dt*7));
+ const impactSquash=1-Math.min(.09,speed*.012);blueBean.scale.y=THREE.MathUtils.lerp(blueBean.scale.y,1.35*impactSquash,Math.min(1,dt*12));blueBean.scale.x=THREE.MathUtils.lerp(blueBean.scale.x,1.35*(1+(1-impactSquash)*.5),Math.min(1,dt*12));blueBean.scale.z=blueBean.scale.x;
+ for(const c of crowd){const bob=Math.abs(Math.sin(t*2.8+c.phase))*.075;c.bean.position.y=bob;c.bean.rotation.z=Math.sin(t*2.1+c.phase)*.035;c.bean.scale.y=.72+Math.sin(t*2.8+c.phase)*.018}
+ renderer.render(scene,camera)}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
