@@ -9,15 +9,30 @@
 #title{position:fixed;top:16px;left:18px;z-index:2;pointer-events:none;text-shadow:0 2px 10px #0009}
 #title strong{font-size:clamp(17px,3vw,25px);font-weight:1000;letter-spacing:.16em}
 #title small{display:block;margin-top:4px;font-size:9px;letter-spacing:.22em;color:#d1d9ce}
-#help{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.08em;color:#fff;background:#101a;border:1px solid #ffffff30;border-radius:20px;padding:8px 13px;pointer-events:none;white-space:nowrap}\n#movePad{position:fixed;left:22px;bottom:28px;width:126px;height:126px;border-radius:50%;border:2px solid #ffffff55;background:#101a;z-index:5;touch-action:none;display:grid;place-items:center;box-shadow:0 5px 22px #0006}\n#stick{width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,#74b9f4,#2166a7);border:2px solid #d9efff;box-shadow:0 3px 12px #0008;pointer-events:none}\n#moveLabel{position:fixed;left:22px;bottom:162px;color:#fff;font-size:9px;letter-spacing:.14em;text-shadow:0 2px 5px #000;z-index:5}\n@media(max-width:600px){#help{bottom:12px;left:auto;right:12px;transform:none;font-size:8px}#movePad{left:16px;bottom:22px;width:116px;height:116px}#moveLabel{left:18px;bottom:145px}}
+#help{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.08em;color:#fff;background:#101a;border:1px solid #ffffff30;border-radius:20px;padding:8px 13px;pointer-events:none;white-space:nowrap}\n#loadState{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;padding:12px 16px;border-radius:12px;background:#101d;color:#fff;border:1px solid #ffffff40;font-size:12px;letter-spacing:.12em;text-align:center;max-width:85vw;box-shadow:0 8px 30px #0008}\n#loadState.error{letter-spacing:.02em;text-transform:none;color:#ffd7d7;border-color:#ff7777}\n#movePad{position:fixed;left:22px;bottom:28px;width:126px;height:126px;border-radius:50%;border:2px solid #ffffff55;background:#101a;z-index:5;touch-action:none;display:grid;place-items:center;box-shadow:0 5px 22px #0006}\n#stick{width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,#74b9f4,#2166a7);border:2px solid #d9efff;box-shadow:0 3px 12px #0008;pointer-events:none}\n#moveLabel{position:fixed;left:22px;bottom:162px;color:#fff;font-size:9px;letter-spacing:.14em;text-shadow:0 2px 5px #000;z-index:5}\n@media(max-width:600px){#help{bottom:12px;left:auto;right:12px;transform:none;font-size:8px}#movePad{left:16px;bottom:22px;width:116px;height:116px}#moveLabel{left:18px;bottom:145px}}
 </style>
 </head>
 <body>
 <div id="title"><strong>BEAN ARENA</strong><small>3D BEAN CHARACTERS • LIVE CROWD</small></div>
-<div id="help">WASD / ARROWS OR JOYSTICK TO MOVE • DRAG TO LOOK</div>\n<div id="moveLabel">MOVE BLUE BEAN</div><div id="movePad"><div id="stick"></div></div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<div id="help">WASD / ARROWS OR JOYSTICK TO MOVE • DRAG TO LOOK</div>\n<div id="moveLabel">MOVE BLUE BEAN</div><div id="movePad"><div id="stick"></div></div><div id="loadState">LOADING ARENA…</div>
 <script type="module">
-import * as THREE from 'three';
+const loadState=document.getElementById('loadState');
+function showLoadError(error){
+ const detail=error&&error.message?error.message:String(error||'Unknown error');
+ loadState.classList.add('error');
+ loadState.textContent='GAME COULD NOT START: '+detail.slice(0,220)+' — refresh the page to retry.';
+ loadState.style.display='block';
+}
+window.addEventListener('error',e=>showLoadError(e.error||e.message));
+window.addEventListener('unhandledrejection',e=>showLoadError(e.reason));
+let THREE=null;
+try{
+ THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+}catch(primaryError){
+ try{THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js');}
+ catch(fallbackError){showLoadError(new Error('Could not download the 3D engine from either CDN. Check your connection and refresh.'));throw fallbackError;}
+}
+try{
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x84918a);
 scene.fog=new THREE.Fog(0x84918a,28,68);
@@ -25,6 +40,7 @@ const camera=new THREE.PerspectiveCamera(46,innerWidth/innerHeight,.1,120);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
 renderer.setSize(innerWidth,innerHeight);
+loadState.style.display="none";
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -143,6 +159,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  renderer.render(scene,camera)}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+}catch(error){showLoadError(error);console.error('UFC game startup failed:',error)}
 </script>
 </body>
 </html>
