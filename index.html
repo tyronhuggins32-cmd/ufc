@@ -88,6 +88,11 @@ for(let i=0;i<8;i++){
 const beanProfile=[new THREE.Vector2(.025,0),new THREE.Vector2(.18,.015),new THREE.Vector2(.30,.07),new THREE.Vector2(.39,.19),new THREE.Vector2(.44,.37),new THREE.Vector2(.45,.58),new THREE.Vector2(.41,.79),new THREE.Vector2(.33,.98),new THREE.Vector2(.22,1.12),new THREE.Vector2(.10,1.19),new THREE.Vector2(.025,1.20)];
 const beanGeometry=new THREE.LatheGeometry(beanProfile,32),white=mat(0xf8f1e6,.38),pupil=mat(0x171719,.32),mouthMat=mat(0x542a25,.65),limbGeo=new THREE.CapsuleGeometry(.095,.25,5,10),lowerGeo=new THREE.CapsuleGeometry(.078,.23,5,10);
 function makeBean({color=0xb83e30,skin=0x986044,x=0,z=0,scale=1,eyeScale=1,smile=true}={}){const root=new THREE.Group();root.position.set(x,0,z);root.scale.setScalar(scale);scene.add(root);const bodyMat=mat(color,.58),skinMat=mat(skin,.58),shoeMat=mat(0x20252a,.72);const body=mesh(beanGeometry,bodyMat,root,[0,.22,0]);body.scale.set(.78,.88,.78);const hi=mesh(new THREE.SphereGeometry(.15,20,16),mat(0xffffff,.4),root,[-.12,.86,-.245]);hi.scale.set(.7,1.25,.16);mesh(new THREE.SphereGeometry(.255,24,18),skinMat,root,[0,1.43,-.005]).scale.set(.94,1.06,.9);for(const side of [-1,1]){mesh(new THREE.SphereGeometry(.057*eyeScale,16,12),white,root,[side*.09,1.47,-.224]).scale.set(1,1,.35);mesh(new THREE.SphereGeometry(.027*eyeScale,14,10),pupil,root,[side*.09,1.47,-.244]).scale.set(1,1,.38);}if(smile){const mo=mesh(new THREE.TorusGeometry(.055,.009,7,18,Math.PI),mouthMat,root,[0,1.34,-.239]);mo.rotation.z=Math.PI;}const arms=[],legs=[];for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.34,1.02,0);root.add(arm);mesh(limbGeo,skinMat,arm,[0,-.19,0]);const elbow=new THREE.Group();elbow.position.y=-.37;arm.add(elbow);mesh(lowerGeo,skinMat,elbow,[0,-.16,0]);mesh(new THREE.SphereGeometry(.105,14,10),skinMat,elbow,[0,-.34,-.015]);arms.push({pivot:arm,elbow,side});const leg=new THREE.Group();leg.position.set(side*.19,.48,0);root.add(leg);mesh(limbGeo,skinMat,leg,[0,-.18,0]);const knee=new THREE.Group();knee.position.y=-.35;leg.add(knee);mesh(lowerGeo,skinMat,knee,[0,-.15,0]);mesh(new THREE.SphereGeometry(.14,16,12),shoeMat,knee,[0,-.31,-.105]).scale.set(.9,.55,1.45);legs.push({pivot:leg,knee,side});}return {root,body,arms,legs};}
+// Main fighters: blue is player-controlled; red stays in the original opponent position.
+const redRig=makeBean({color:0xc94739,skin:0xf0a17c,x:-1.35,z:0,scale:1.12});
+const blueRig=makeBean({color:0x347fc1,skin:0x9bc8ed,x:1.35,z:0,scale:1.12});
+const redBean=redRig.root,blueBean=blueRig.root;
+
 // A full ring of bean spectators, each with a distinct shirt/body color and face.
 const crowdColors=[0xd44d3d,0x2d78b8,0xe1b84f,0x43845b,0x8a62b5,0xe1e0d8,0x29333a,0xd77da0,0xe08a42,0x54a7a0];
 const crowdSkins=[0x8d543c,0xb87958,0xd39a76,0x623b2d,0xe0b18c,0x9d6a4f];
@@ -220,7 +225,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const speed=Math.hypot(velocity.x,velocity.z);if(speed>topSpeed){velocity.x*=topSpeed/speed;velocity.z*=topSpeed/speed}
  blueBean.position.x+=velocity.x*dt;blueBean.position.z+=velocity.z*dt;
  // Keep the character inside all eight sides of the octagon with a soft, bouncy impact.
- const arenaR=5.22,margin=.58*1.35;
+ const arenaR=5.22,margin=.58*1.12;
  for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4,nx=Math.cos(a),nz=Math.sin(a),limit=arenaR-margin,distToEdge=blueBean.position.x*nx+blueBean.position.z*nz;if(distToEdge>limit){blueBean.position.x-=(distToEdge-limit)*nx;blueBean.position.z-=(distToEdge-limit)*nz;const vn=velocity.x*nx+velocity.z*nz;if(vn>0){velocity.x-=1.58*vn*nx;velocity.z-=1.58*vn*nz;if(t-lastWallImpact>.16&&vn>1.0){lastWallImpact=t;impactPulse=Math.min(1,impactPulse+vn*.12);spawnImpact(new THREE.Vector3(blueBean.position.x,.04,blueBean.position.z),0x9bd8ff,Math.min(1.5,vn/3))}}}}
  // Solid-body collision against the red bean: resolve overlap and transfer momentum.
  const dx=blueBean.position.x-redBean.position.x,dz=blueBean.position.z-redBean.position.z,d=Math.hypot(dx,dz),minD=1.12;
@@ -240,7 +245,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const targetYaw=Math.atan2(velocity.x,velocity.z);if(moving>.025){let diff=((targetYaw-blueBean.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;blueBean.rotation.y+=diff*Math.min(1,dt*10)}
  blueBean.rotation.z=THREE.MathUtils.lerp(blueBean.rotation.z,-velocity.x*.045,Math.min(1,dt*7));
  blueBean.rotation.x=THREE.MathUtils.lerp(blueBean.rotation.x,velocity.z*.045,Math.min(1,dt*7));
- const impactSquash=1-Math.min(.2,speed*.018)-impactPulse*.16;const stretch=1+Math.max(0,verticalVelocity)*.018;blueBean.scale.y=THREE.MathUtils.lerp(blueBean.scale.y,1.35*impactSquash*stretch,Math.min(1,dt*16));blueBean.scale.x=THREE.MathUtils.lerp(blueBean.scale.x,1.35*(1+(1-impactSquash)*.48),Math.min(1,dt*16));blueBean.scale.z=blueBean.scale.x;
+ const impactSquash=1-Math.min(.2,speed*.018)-impactPulse*.16;const stretch=1+Math.max(0,verticalVelocity)*.018;blueBean.scale.y=THREE.MathUtils.lerp(blueBean.scale.y,1.12*impactSquash*stretch,Math.min(1,dt*16));blueBean.scale.x=THREE.MathUtils.lerp(blueBean.scale.x,1.12*(1+(1-impactSquash)*.48),Math.min(1,dt*16));blueBean.scale.z=blueBean.scale.x;
  const gait=Math.min(1,Math.hypot(velocity.x,velocity.z)/2),stride=Math.sin(t*11)*gait;for(const l of blueRig.arms){l.pivot.rotation.z=l.side*(.08+stride*.48);l.elbow.rotation.z=-l.side*.12;}for(const l of blueRig.legs){l.pivot.rotation.x=stride*l.side*.48;l.knee.rotation.x=Math.max(0,-stride*l.side)*.65;}for(const c of crowd){c.bean.position.y=Math.abs(Math.sin(t*2.8+c.phase))*.035;c.bean.rotation.z=Math.sin(t*2.1+c.phase)*.025;for(const l of c.rig.arms)l.pivot.rotation.z=l.side*(.08+Math.sin(t*2+c.phase)*.12);}
  renderer.render(scene,camera)}
 animate();
