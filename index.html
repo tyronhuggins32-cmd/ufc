@@ -9,12 +9,19 @@
 #title{position:fixed;top:16px;left:18px;z-index:2;pointer-events:none;text-shadow:0 2px 10px #0009}
 #title strong{font-size:clamp(17px,3vw,25px);font-weight:1000;letter-spacing:.16em}
 #title small{display:block;margin-top:4px;font-size:9px;letter-spacing:.22em;color:#d1d9ce}
-#help{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.08em;color:#fff;background:#101a;border:1px solid #ffffff30;border-radius:20px;padding:8px 13px;pointer-events:none;white-space:nowrap}\n#loadState{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;padding:12px 16px;border-radius:12px;background:#101d;color:#fff;border:1px solid #ffffff40;font-size:12px;letter-spacing:.12em;text-align:center;max-width:85vw;box-shadow:0 8px 30px #0008}\n#loadState.error{letter-spacing:.02em;text-transform:none;color:#ffd7d7;border-color:#ff7777}\n#movePad{position:fixed;left:22px;bottom:28px;width:126px;height:126px;border-radius:50%;border:2px solid #ffffff55;background:#101a;z-index:5;touch-action:none;display:grid;place-items:center;box-shadow:0 5px 22px #0006}\n#stick{width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,#74b9f4,#2166a7);border:2px solid #d9efff;box-shadow:0 3px 12px #0008;pointer-events:none}\n#moveLabel{position:fixed;left:22px;bottom:162px;color:#fff;font-size:9px;letter-spacing:.14em;text-shadow:0 2px 5px #000;z-index:5}\n@media(max-width:600px){#help{bottom:12px;left:auto;right:12px;transform:none;font-size:8px}#movePad{left:16px;bottom:22px;width:116px;height:116px}#moveLabel{left:18px;bottom:145px}}
+#help{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.08em;color:#fff;background:#101a;border:1px solid #ffffff30;border-radius:20px;padding:8px 13px;pointer-events:none;white-space:nowrap}
+#loadState{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;padding:12px 16px;border-radius:12px;background:#101d;color:#fff;border:1px solid #ffffff40;font-size:12px;letter-spacing:.12em;text-align:center;max-width:85vw;box-shadow:0 8px 30px #0008}
+#loadState.error{letter-spacing:.02em;text-transform:none;color:#ffd7d7;border-color:#ff7777}
+#movePad{position:fixed;left:22px;bottom:28px;width:126px;height:126px;border-radius:50%;border:2px solid #ffffff55;background:#101a;z-index:5;touch-action:none;display:grid;place-items:center;box-shadow:0 5px 22px #0006}
+#stick{width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,#74b9f4,#2166a7);border:2px solid #d9efff;box-shadow:0 3px 12px #0008;pointer-events:none}
+#moveLabel{position:fixed;left:22px;bottom:162px;color:#fff;font-size:9px;letter-spacing:.14em;text-shadow:0 2px 5px #000;z-index:5}#controllerState{position:fixed;right:18px;bottom:20px;z-index:5;color:#d8e7f5;background:#101a;border:1px solid #ffffff30;border-radius:18px;padding:8px 12px;font-size:9px;letter-spacing:.1em;pointer-events:none}
+@media(max-width:600px){#help{bottom:12px;left:auto;right:12px;transform:none;font-size:8px}#movePad{left:16px;bottom:22px;width:116px;height:116px}#moveLabel{left:18px;bottom:145px}}
 </style>
 </head>
 <body>
 <div id="title"><strong>BEAN ARENA</strong><small>3D BEAN CHARACTERS • LIVE CROWD</small></div>
-<div id="help">WASD / ARROWS OR JOYSTICK TO MOVE • DRAG TO LOOK</div>\n<div id="moveLabel">MOVE BLUE BEAN</div><div id="movePad"><div id="stick"></div></div><div id="loadState">LOADING ARENA…</div>
+<div id="help">LEFT STICK / WASD / TOUCH TO MOVE • DRAG TO LOOK</div>
+<div id="moveLabel">MOVE BLUE BEAN</div><div id="controllerState">CONTROLLER: SEARCHING</div><div id="movePad"><div id="stick"></div></div><div id="loadState">LOADING ARENA…</div>
 <script type="module">
 const loadState=document.getElementById('loadState');
 function showLoadError(error){
@@ -127,6 +134,10 @@ const clock=new THREE.Clock();
 const velocity=new THREE.Vector3();
 const moveInput=new THREE.Vector2();
 const keys=Object.create(null);
+const controllerState=document.getElementById("controllerState");
+let activeGamepadIndex=null;
+window.addEventListener("gamepadconnected",e=>{activeGamepadIndex=e.gamepad.index;controllerState.textContent="CONTROLLER CONNECTED • LEFT STICK TO MOVE"});
+window.addEventListener("gamepaddisconnected",e=>{if(activeGamepadIndex===e.gamepad.index)activeGamepadIndex=null;controllerState.textContent="CONTROLLER: SEARCHING"});
 const pad=document.getElementById('movePad');
 const stick=document.getElementById('stick');
 let padPointer=null;
@@ -173,10 +184,29 @@ renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
 renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;theta-=(e.clientX-lastX)*.008;phi=THREE.MathUtils.clamp(phi+(e.clientY-lastY)*.006,.12,1.15);lastX=e.clientX;lastY=e.clientY;cameraUpdate()});
 renderer.domElement.addEventListener('wheel',e=>{dist=THREE.MathUtils.clamp(dist+e.deltaY*.015,11,28);cameraUpdate()},{passive:true});
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033),t=clock.elapsedTime;
- // Combine keyboard and touch input, normalized so diagonals are not faster.
- let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveInput.x;
- let iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)-moveInput.y;
- const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
+ // Read a real Bluetooth/USB gamepad every frame; the standard left stick is axes 0 and 1.
+ let padX=0,padY=0;
+ const pads=navigator.getGamepads?navigator.getGamepads():[];
+ let gamepad=activeGamepadIndex!==null?pads[activeGamepadIndex]:null;
+ if(!gamepad){gamepad=Array.from(pads).find(p=>p&&p.connected)||null;if(gamepad)activeGamepadIndex=gamepad.index}
+ if(gamepad){
+  const deadzone=.16;
+  padX=Math.abs(gamepad.axes[0]||0)>deadzone?gamepad.axes[0]:0;
+  padY=Math.abs(gamepad.axes[1]||0)>deadzone?-(gamepad.axes[1]||0):0;
+  // D-pad fallback for controllers without usable analog axes.
+  if(gamepad.buttons[14]?.pressed)padX=-1;
+  if(gamepad.buttons[15]?.pressed)padX=1;
+  if(gamepad.buttons[12]?.pressed)padY=1;
+  if(gamepad.buttons[13]?.pressed)padY=-1;
+  controllerState.textContent="CONTROLLER CONNECTED • LEFT STICK TO MOVE";
+ }
+ // Combine keyboard, touchscreen joystick and gamepad input in camera-relative directions.
+ let inputX=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveInput.x+padX;
+ let inputY=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)+moveInput.y+padY;
+ const inputLength=Math.hypot(inputX,inputY);if(inputLength>1){inputX/=inputLength;inputY/=inputLength}
+ const ix=inputX*Math.cos(theta)-inputY*Math.sin(theta);
+ const iz=-inputX*Math.sin(theta)-inputY*Math.cos(theta);
+ const il=Math.hypot(inputX,inputY);
  const accel=13.5,topSpeed=4.2;
  velocity.x+=ix*accel*dt;velocity.z+=iz*accel*dt;
  const drag=Math.exp(-(il>.06?1.9:5.8)*dt);velocity.x*=drag;velocity.z*=drag;
