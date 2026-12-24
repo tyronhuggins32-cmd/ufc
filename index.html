@@ -102,159 +102,83 @@ function capsuleBetween(parent,a,b,r,material){const av=new THREE.Vector3(...a),
 function limb(parent,len,r,material){const pivot=new THREE.Group();parent.add(pivot);const part=mesh(new THREE.CapsuleGeometry(r,Math.max(.04,len-r*2),6,12),material,pivot,[0,-len/2,0]);return pivot}
 function makeFighter(team,x,yaw,skin,shorts,glove){
  const root=new THREE.Group();root.position.set(x,0,0);root.rotation.y=yaw;scene.add(root);
- const tone=team==='red'?mat(0x986044):mat(0xb77b59);
- const toneLight=team==='red'?mat(0xb77c5e):mat(0xd49a76);
- const toneShade=team==='red'?mat(0x704632):mat(0x87533d);
- const darkHair=mat(team==='red'?0x211b19:0x30231f),eyeMat=mat(0x211b1a),mouthMat=mat(0x4a2421);
- const seam=mat(0x25292b),teeth=mat(0xf2e8d8);
+ const tone=team==='red'?mat(0x986044,.62):mat(0xb77b59,.62);
+ const toneLight=team==='red'?mat(0xb77c5e,.58):mat(0xd49a76,.58);
+ const toneShade=team==='red'?mat(0x704632,.78):mat(0x87533d,.78);
+ const eyeMat=mat(0x171719,.34),mouthMat=mat(0x542a25,.7),whiteMat=mat(0xf7eee2,.35);
+ const seam=mat(0x25292b,.65),trim=mat(team==='red'?0xf0c5a1:0xe2c5a9,.5);
  const hips=new THREE.Group();hips.position.y=.98;root.add(hips);
- // Athletic human pelvis and fitted MMA shorts.
- mesh(new THREE.SphereGeometry(.29,20,14),tone,hips,[0,.02,0]).scale.set(1,.72,.82);
- mesh(new THREE.BoxGeometry(.62,.34,.4),shorts,hips,[0,-.08,0]);
- mesh(new THREE.BoxGeometry(.64,.055,.415),seam,hips,[0,.09,0]);
+ // One continuous, soft bean silhouette replaces the human mannequin anatomy.
+ const torso=new THREE.Group();torso.position.y=.12;hips.add(torso);
+ const beanProfile=[
+  new THREE.Vector2(.20,-.08),new THREE.Vector2(.31,-.02),new THREE.Vector2(.40,.12),
+  new THREE.Vector2(.46,.34),new THREE.Vector2(.47,.58),new THREE.Vector2(.43,.82),
+  new THREE.Vector2(.35,1.02),new THREE.Vector2(.25,1.17),new THREE.Vector2(.12,1.23),
+  new THREE.Vector2(.025,1.22)
+ ];
+ const bean=mesh(new THREE.LatheGeometry(beanProfile,32),tone,torso,[0,0,0]);
+ bean.scale.set(1.02,1,0.88);
+ // Gentle belly highlight and soft side shading give the bean a rounded 3D volume.
+ const belly=mesh(new THREE.SphereGeometry(.29,24,18),toneLight,torso,[0,.36,-.31]);
+ belly.scale.set(1.08,.72,.24);
  for(const side of [-1,1]){
-  mesh(new THREE.BoxGeometry(.025,.27,.014),shortsTrim,hips,[side*.305,-.08,-.207]);
+  mesh(new THREE.SphereGeometry(.15,18,14),toneShade,torso,[side*.33,.40,-.18]).scale.set(.55,1.5,.48);
  }
- mesh(new THREE.BoxGeometry(.1,.045,.016),gold,hips,[0,-.08,-.211]);
- // Side panels, seam piping, waistband stitching and corner insignia.
+ // MMA shorts sit around the lower bean body, with a clean waistband and side piping.
+ const shortsShell=mesh(new THREE.SphereGeometry(1,24,16),shorts,torso,[0,.08,0]);
+ shortsShell.scale.set(.405,.30,.365);
+ mesh(new THREE.TorusGeometry(.36,.035,8,32),seam,torso,[0,.31,0]).scale.set(1,.78,1);
+ mesh(new THREE.BoxGeometry(.13,.045,.018),trim,torso,[0,.16,-.358]);
  for(const side of [-1,1]){
-  mesh(new THREE.BoxGeometry(.085,.29,.012),shortsTrim,hips,[side*.265,-.08,-.211]);
-  mesh(new THREE.BoxGeometry(.018,.31,.014),seam,hips,[side*.31,-.08,-.215]);
-  for(let stitch=0;stitch<5;stitch++)mesh(new THREE.BoxGeometry(.018,.006,.008),shortsTrim,hips,[side*.18,-.18+stitch*.045,-.214]);
+  mesh(new THREE.BoxGeometry(.035,.25,.018),trim,torso,[side*.36,.08,-.23]);
  }
- mesh(new THREE.BoxGeometry(.14,.055,.012),shortsTrim,hips,[0,-.08,-.224]);
- // Tapered torso silhouette: narrow waist, broad rib cage and shoulders.
- const torso=new THREE.Group();torso.position.y=.13;hips.add(torso);
- const torsoGeo=new THREE.LatheGeometry([
-  new THREE.Vector2(.205,-.04),new THREE.Vector2(.235,.08),new THREE.Vector2(.27,.28),
-  new THREE.Vector2(.315,.52),new THREE.Vector2(.36,.72),new THREE.Vector2(.34,.84),
-  new THREE.Vector2(.27,.91),new THREE.Vector2(.16,.94),new THREE.Vector2(.08,.93)
- ],20);
- mesh(torsoGeo,tone,torso,[0,0,0]);
- torso.scale.set(.76,.96,.92); // narrower rib cage and waist; preserve shoulder width
- // Subtle fabric-free anatomical landmarks and skin folds for a less plastic finish.
- mesh(new THREE.CapsuleGeometry(.018,.22,4,8),toneLight,torso,[0,.56,-.205]);
- mesh(new THREE.SphereGeometry(.035,12,8),toneShade,torso,[0,.31,-.21]).scale.set(1,.7,.3);
- // Pectoral contours, clavicles and restrained abdominal definition.
+ // Face sits directly on the upper front of the bean: no separate human head or neck.
+ const head=new THREE.Group();head.position.set(0,.91,-.285);torso.add(head);
  for(const side of [-1,1]){
-  mesh(new THREE.SphereGeometry(.137,18,14),tone,torso,[side*.145,.68,-.105]).scale.set(1.05,.66,.40);
-  mesh(new THREE.CapsuleGeometry(.025,.17,4,8),toneLight,torso,[side*.115,.82,-.13]).rotation.z=side*.75;
-  for(let row=0;row<2;row++)mesh(new THREE.SphereGeometry(.052,12,10),toneLight,torso,[side*.075,.39-row*.105,-.226]).scale.set(1,.72,.24);
-  mesh(new THREE.SphereGeometry(.07,14,10),tone,torso,[side*.265,.38,-.04]).scale.set(.55,1.7,.7);
+  mesh(new THREE.SphereGeometry(.075,20,16),whiteMat,head,[side*.115,.02,-.035]).scale.set(.9,1.12,.42);
+  mesh(new THREE.SphereGeometry(.035,16,12),eyeMat,head,[side*.115,.018,-.068]);
+  mesh(new THREE.SphereGeometry(.012,10,8),whiteMat,head,[side*.126,.034,-.079]);
+  const brow=mesh(new THREE.CapsuleGeometry(.018,.09,4,8),toneShade,head,[side*.115,.115,-.04]);brow.rotation.z=side*.2;
  }
- const neck=mesh(new THREE.CylinderGeometry(.105,.12,.19,16),tone,torso,[0,.96,0]);
- const head=new THREE.Group();head.position.set(0,1.08,0);torso.add(head);
- // Smaller human head with jaw, cheekbones and ears (not an oversized mannequin head).
- mesh(new THREE.SphereGeometry(.17,24,18),tone,head,[0,.105,0]).scale.set(.91,1.15,.91);
- mesh(new THREE.SphereGeometry(.125,18,14),tone,head,[0,.025,-.045]).scale.set(1,.7,.82);
+ const smile=mesh(new THREE.TorusGeometry(.075,.012,8,20,Math.PI),mouthMat,head,[0,-.10,-.048]);
+ smile.rotation.z=Math.PI;
+ // Small padded sparring headgear follows the bean's crown without hiding its face.
+ const gearColor=mat(team==='red'?0x711f25:0x174b7d,.46,.08);
+ const gearTrim=mat(team==='red'?0xd94a43:0x55a9e8,.4,.12);
+ const crown=mesh(new THREE.SphereGeometry(.27,24,16,0,Math.PI*2,0,Math.PI*.55),gearColor,torso,[0,1.19,0]);
+ crown.scale.set(1.12,.56,.92);
+ mesh(new THREE.BoxGeometry(.42,.055,.04),gearTrim,torso,[0,1.12,-.255]);
  for(const side of [-1,1]){
-  mesh(new THREE.SphereGeometry(.035,12,10),tone,head,[side*.165,.105,0]);
-  mesh(new THREE.SphereGeometry(.018,10,8),toneShade,head,[side*.172,.105,-.018]);
-  mesh(new THREE.SphereGeometry(.018,10,8),eyeMat,head,[side*.066,.135,-.151]);
-  mesh(new THREE.SphereGeometry(.008,8,6),teeth,head,[side*.066,.137,-.165]);
-  const brow=mesh(new THREE.BoxGeometry(.075,.018,.018),darkHair,head,[side*.066,.17,-.148]);brow.rotation.z=side*.12;
+  mesh(new THREE.SphereGeometry(.075,16,12),gearColor,torso,[side*.405,.91,0]).scale.set(.5,.9,.85);
+  mesh(new THREE.TorusGeometry(.035,.009,8,16),gearTrim,torso,[side*.425,.91,-.018]).rotation.y=Math.PI/2;
  }
- mesh(new THREE.CapsuleGeometry(.014,.045,4,8),toneLight,head,[0,.09,-.16]);
- mesh(new THREE.SphereGeometry(.026,10,8),tone,head,[0,.045,-.17]).scale.set(1,.65,.8);
- mesh(new THREE.BoxGeometry(.07,.014,.012),mouthMat,head,[0,-.005,-.156]);
- mesh(new THREE.BoxGeometry(.045,.008,.006),teeth,head,[0,-.002,-.164]);
- // Hair cap and individualized short hair / beard.
- const hair=mesh(new THREE.SphereGeometry(.174,20,12,0,Math.PI*2,0,Math.PI*.49),darkHair,head,[0,.225,.005]);hair.scale.set(1.02,.8,1);
- if(team==='blue'){
-  for(let i=0;i<5;i++)mesh(new THREE.SphereGeometry(.038,10,8),darkHair,head,[(i-2)*.065,.27,-.005]);
-  mesh(new THREE.SphereGeometry(.075,12,8),darkHair,head,[0,-.045,-.105]).scale.set(1,.48,.55);
- }else{
-  mesh(new THREE.SphereGeometry(.075,12,8),darkHair,head,[0,-.04,-.11]).scale.set(1,.4,.55);
- }
- // Padded MMA sparring headgear: open face, crown shell, ear guards and chin strap.
- const gearColor=mat(team==='red'?0x711f25:0x174b7d,.48,.08);
- const gearTrim=mat(team==='red'?0xd94a43:0x55a9e8,.42,.12);
- hair.visible=false;
- const crown=mesh(new THREE.SphereGeometry(.192,24,16,0,Math.PI*2,0,1.42),gearColor,head,[0,.17,.005]);
- crown.scale.set(1.02,.92,1.02);
- mesh(new THREE.BoxGeometry(.29,.055,.045),gearTrim,head,[0,.17,-.163]);
- for(const side of [-1,1]){
-  // Padded ear cups with a recessed center detail.
-  mesh(new THREE.SphereGeometry(.067,16,12),gearColor,head,[side*.174,.075,.005]).scale.set(.58,1.08,.9);
-  mesh(new THREE.TorusGeometry(.031,.009,8,16),gearTrim,head,[side*.181,.075,-.035]).rotation.y=Math.PI/2;
-  // Side cheek padding and visible retention strap.
-  mesh(new THREE.BoxGeometry(.055,.12,.075),gearColor,head,[side*.135,-.015,-.105]).rotation.z=side*.18;
-  const strap=mesh(new THREE.BoxGeometry(.025,.16,.025),gearTrim,head,[side*.12,-.075,-.105]);strap.rotation.z=side*.28;
- }
- mesh(new THREE.BoxGeometry(.19,.035,.035),gearColor,head,[0,-.12,-.105]);
- mesh(new THREE.BoxGeometry(.09,.025,.02),gearTrim,head,[0,-.125,-.127]);
- // Padded forehead brow, cheek guards, adjustable chin strap and stitched seams.
- mesh(new THREE.BoxGeometry(.24,.045,.035),gearColor,head,[0,.225,-.145]);
- mesh(new THREE.BoxGeometry(.2,.012,.012),gearTrim,head,[0,.195,-.168]);
- for(const side of [-1,1]){
-  mesh(new THREE.SphereGeometry(.045,14,10),gearColor,head,[side*.125,.015,-.135]).scale.set(.8,1.2,.65);
-  mesh(new THREE.BoxGeometry(.018,.11,.02),gearTrim,head,[side*.105,-.075,-.13]).rotation.z=side*.2;
- }
- // High-visibility human details: neck tendons, chest volume, abs, navel and skin folds.
- mesh(new THREE.CapsuleGeometry(.035,.22,5,10),tone,torso,[-.065,.91,-.055]).rotation.z=-.18;
- mesh(new THREE.CapsuleGeometry(.035,.22,5,10),tone,torso,[.065,.91,-.055]).rotation.z=.18;
- for(const side of [-1,1]){
-  mesh(new THREE.SphereGeometry(.126,20,14),toneLight,torso,[side*.135,.665,-.17]).scale.set(1.02,.60,.30);
-  mesh(new THREE.SphereGeometry(.024,12,8),toneShade,torso,[side*.155,.65,-.273]).scale.set(1,.85,.35);
-  mesh(new THREE.SphereGeometry(.012,10,8),toneLight,torso,[side*.155,.65,-.282]);
-  for(let row=0;row<3;row++){
-   mesh(new THREE.BoxGeometry(.105,.065,.018),toneLight,torso,[side*.078,.48-row*.105,-.215]).scale.set(1,.78,1);
-  }
-  mesh(new THREE.CapsuleGeometry(.018,.22,4,8),toneShade,torso,[side*.245,.43,-.14]).rotation.z=side*.24;
- }
- mesh(new THREE.SphereGeometry(.025,12,8),toneShade,torso,[0,.28,-.226]).scale.set(.7,1,.3);
- // Individual shoulder freckles / small healed marks add texture without clutter.
- for(let i=0;i<5;i++){
-  const px=(i%2?1:-1)*(.27+(i%3)*.018),py=.72-(i%3)*.075;
-  mesh(new THREE.SphereGeometry(.009,8,6),toneShade,torso,[px,py,-.105]);
- }
- // Distinct fighter tattoos on the outer upper arm, built from raised dark ink strokes.
+ // Short, rounded arms with clear shoulder and elbow pivots for all existing punch animations.
  const arms=[];
  for(const side of [-1,1]){
-  const shoulder=new THREE.Group();shoulder.position.set(side*.325,.79,0);torso.add(shoulder);
-  mesh(new THREE.SphereGeometry(.119,18,14),tone,shoulder).scale.set(1.02,1.02,.92);
-  if((team==='red'&&side===-1)||(team==='blue'&&side===1)){
-   for(let mark=0;mark<4;mark++){
-    const tattoo=mesh(new THREE.BoxGeometry(.012,.105,.008),ink,shoulder,[side*(.085+mark*.012),-.02,-.092]);
-    tattoo.rotation.z=-.35+mark*.12;
-   }
-  }
-  const upper=limb(shoulder,.39,.105,tone);upper.position.y=-.17;
-  mesh(new THREE.SphereGeometry(.105,14,10),toneLight,shoulder,[0,-.19,-.035]).scale.set(.72,1.5,.58);
-  const elbow=new THREE.Group();elbow.position.y=-.34;shoulder.add(elbow);
-  mesh(new THREE.SphereGeometry(.09,14,10),tone,elbow);
-  const fore=limb(elbow,.34,.085,tone);fore.position.y=-.16;
-  mesh(new THREE.SphereGeometry(.085,12,10),toneLight,elbow,[0,-.17,-.025]).scale.set(.75,1.5,.65);
-  const wrist=new THREE.Group();wrist.position.y=-.32;elbow.add(wrist);
-  mesh(new THREE.CylinderGeometry(.07,.08,.11,12),tone,wrist,[0,-.015,0]);
-  mesh(new THREE.CylinderGeometry(.09,.085,.09,12),seam,wrist,[0,-.08,0]);
-  mesh(new THREE.SphereGeometry(.135,20,14),glove,wrist,[0,-.19,-.045]).scale.set(1,.9,1.1);
-  mesh(new THREE.BoxGeometry(.15,.075,.12),glove,wrist,[0,-.22,-.085]);
-  // Glove cuff, piping and knuckle ridges make the equipment read clearly.
-  mesh(new THREE.CylinderGeometry(.096,.09,.105,16),shorts,wrist,[0,-.105,-.005]);
-  mesh(new THREE.TorusGeometry(.09,.012,8,18),shortsTrim,wrist,[0,-.06,-.005]);
-  for(let kn=0;kn<3;kn++)mesh(new THREE.SphereGeometry(.035,10,8),glove,wrist,[(kn-1)*.055,-.19,-.15]).scale.set(1,.72,.7);
+  const shoulder=new THREE.Group();shoulder.position.set(side*.405,.73,-.015);torso.add(shoulder);
+  mesh(new THREE.SphereGeometry(.145,18,14),tone,shoulder).scale.set(1,.94,.92);
+  const upper=limb(shoulder,.36,.115,tone);upper.position.y=-.16;
+  const elbow=new THREE.Group();elbow.position.y=-.32;shoulder.add(elbow);
+  mesh(new THREE.SphereGeometry(.105,16,12),tone,elbow);
+  const fore=limb(elbow,.31,.095,tone);fore.position.y=-.145;
+  const wrist=new THREE.Group();wrist.position.y=-.29;elbow.add(wrist);
+  mesh(new THREE.SphereGeometry(.13,20,16),glove,wrist,[0,-.10,-.035]).scale.set(1,.9,1.05);
+  mesh(new THREE.BoxGeometry(.17,.07,.12),glove,wrist,[0,-.13,-.09]);
+  mesh(new THREE.CylinderGeometry(.09,.095,.09,16),trim,wrist,[0,-.035,0]);
+  for(let kn=0;kn<3;kn++)mesh(new THREE.SphereGeometry(.032,10,8),glove,wrist,[(kn-1)*.052,-.105,-.145]).scale.set(1,.72,.72);
   arms.push({shoulder,elbow,wrist,side});
  }
+ // Stubby planted legs and rounded feet keep the bean grounded during movement and knockdowns.
  const legs=[];
  for(const side of [-1,1]){
-  const thigh=new THREE.Group();thigh.position.set(side*.17,-.12,0);hips.add(thigh);
-  const upper=limb(thigh,.49,.135,tone);upper.position.y=-.22;
-  mesh(new THREE.SphereGeometry(.12,14,10),toneLight,thigh,[0,-.22,-.04]).scale.set(.72,1.5,.55);
-  const knee=new THREE.Group();knee.position.y=-.44;thigh.add(knee);
+  const thigh=new THREE.Group();thigh.position.set(side*.205,-.08,0);hips.add(thigh);
+  const upper=limb(thigh,.36,.125,tone);upper.position.y=-.16;
+  const knee=new THREE.Group();knee.position.y=-.32;thigh.add(knee);
   mesh(new THREE.SphereGeometry(.105,14,10),tone,knee);
-  const shin=limb(knee,.46,.09,tone);shin.position.y=-.22;
-  mesh(new THREE.SphereGeometry(.085,12,10),toneLight,knee,[0,-.22,-.025]).scale.set(.72,1.45,.58);
-  const ankle=mesh(new THREE.CylinderGeometry(.065,.075,.1,12),tone,knee,[0,-.44,0]);
-  const foot=new THREE.Group();foot.position.set(0,-.48,-.08);knee.add(foot);
-  mesh(new THREE.BoxGeometry(.17,.105,.29),tone,foot,[0,0,-.055]);
-  mesh(new THREE.SphereGeometry(.085,12,8),tone,foot,[0,-.015,-.16]).scale.set(1,.65,1.2);
-  // Separate toe forms and ankle tendons keep the feet from reading as blocks.
-  for(let toe=0;toe<4;toe++){
-   const tx=(toe-1.5)*.033;
-   mesh(new THREE.SphereGeometry(.027-(toe*.002),10,8),tone,foot,[tx,-.012,-.205]).scale.set(.72,.58,1.35);
-  }
-  mesh(new THREE.CapsuleGeometry(.012,.12,4,8),toneLight,foot,[0,.025,.025]);
+  const shin=limb(knee,.31,.095,tone);shin.position.y=-.15;
+  const foot=new THREE.Group();foot.position.set(0,-.31,-.045);knee.add(foot);
+  mesh(new THREE.SphereGeometry(.13,18,12),tone,foot,[0,-.025,-.09]).scale.set(1,.62,1.25);
+  mesh(new THREE.SphereGeometry(.07,14,10),toneLight,foot,[0,.015,-.13]).scale.set(1,.45,.9);
   legs.push({thigh,knee,foot,side});
  }
  return {team,root,hips,torso,head,arms,legs,hp:100,stun:0,attack:null,attackTime:0,skin:tone,baseX:x,baseYaw:yaw,flash:0,ragdoll:0,velocity:new THREE.Vector3(),angularVelocity:0}
