@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>BACKYARD OCTAGON — Fighter Overhaul</title>
+<title>BACKYARD OCTAGON — 3D Bean Fighters</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111814;color:#fff;font-family:Inter,system-ui,Arial}canvas{display:block;width:100%;height:100%;touch-action:none}
 #hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:15px}
@@ -51,7 +51,7 @@ header{display:flex;justify-content:space-between;align-items:flex-start;gap:10p
 </head>
 <body>
 <div id="hud">
-<header><div><div class="brand">BACKYARD <span style="color:#ed6248">OCTAGON</span></div><div class="sub">MMA OCTAGON • PHYSICS FIGHTING</div></div><div class="pill" id="status">READY • RED PLAYER</div></header>
+<header><div><div class="brand">BACKYARD <span style="color:#ed6248">OCTAGON</span></div><div class="sub">3D BEAN FIGHTERS • LIVE CROWD</div></div><div class="pill" id="status">READY • RED PLAYER</div></header>
 <div id="fighters">
 <div class="fighterStat"><div class="healthHead"><div class="fighterName" style="color:#ff8068">RED CORNER <small>PLAYER</small></div><strong id="redhp">100</strong></div><div class="meter"><i id="redtrail"></i><b id="redbar"></b></div><div class="healthMeta"><span>VITALITY</span><span id="redstate">READY</span></div></div>
 <div class="roundMark">ROUND <strong>01</strong><span>5:00</span></div>
@@ -100,6 +100,48 @@ const skinA=mat(0x9a6044),skinB=mat(0xc68a68),skinC=mat(0x5c342a),dark=mat(0x191
 const skinHighlight=mat(0xd5a083),skinShadow=mat(0x57392f),ink=mat(0x242326,.9),shortsTrim=mat(0xe3d3ad,.55);
 function capsuleBetween(parent,a,b,r,material){const av=new THREE.Vector3(...a),bv=new THREE.Vector3(...b),d=bv.clone().sub(av);const m=mesh(new THREE.CapsuleGeometry(r,Math.max(.02,d.length()-r*2),5,10),material,parent,av.clone().add(bv).multiplyScalar(.5).toArray());m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return m}
 function limb(parent,len,r,material){const pivot=new THREE.Group();parent.add(pivot);const part=mesh(new THREE.CapsuleGeometry(r,Math.max(.04,len-r*2),6,12),material,pivot,[0,-len/2,0]);return pivot}
+
+// Three rows of bean-shaped spectators surround the existing octagon.
+// They are lightweight scene characters, not UI decorations or flat sprites.
+const crowdGroups=[];
+const crowdShirts=[0xd44d3d,0x2d78b8,0xe1b84f,0x43845b,0x8a62b5,0xe1e0d8,0x29333a,0xd77da0];
+const crowdSkins=[0x8d543c,0xb87958,0xd39a76,0x623b2d,0xe0b18c,0x9d6a4f];
+const crowdProfile=[new THREE.Vector2(.13,0),new THREE.Vector2(.20,.08),new THREE.Vector2(.25,.25),new THREE.Vector2(.27,.48),new THREE.Vector2(.24,.68),new THREE.Vector2(.17,.82),new THREE.Vector2(.07,.88),new THREE.Vector2(.015,.87)];
+for(let row=0;row<3;row++){
+ const radius=7.05+row*.72,baseY=.34+row*.38,count=24;
+ const rail=mesh(new THREE.TorusGeometry(radius,.13,7,96),mat([0x4a5050,0x555b5b,0x626767][row],.85),scene,[0,baseY-.13,0]);rail.rotation.x=Math.PI/2;
+ for(let i=0;i<count;i++){
+  const angle=(i/count)*Math.PI*2+(row%2)*.065;
+  const npc=new THREE.Group();npc.position.set(Math.sin(angle)*radius,baseY,Math.cos(angle)*radius);npc.rotation.y=Math.atan2(npc.position.x,npc.position.z);scene.add(npc);
+  const shirt=mat(crowdShirts[(i+row*3)%crowdShirts.length],.82),skinTone=mat(crowdSkins[(i*3+row)%crowdSkins.length],.72),faceDark=mat(0x211c1a,.8),eyeWhite=mat(0xf4eee2,.5);
+  const body=mesh(new THREE.LatheGeometry(crowdProfile,18),shirt,npc,[0,0,0]);body.scale.set(1,1,1);
+  for(const side of [-1,1]){
+   const eye=mesh(new THREE.SphereGeometry(.022,8,6),eyeWhite,npc,[side*.075,.69,-.225]);eye.scale.set(1,1,.45);
+   mesh(new THREE.SphereGeometry(.011,7,5),faceDark,npc,[side*.075,.69,-.237]);
+  }
+  const mouth=mesh(new THREE.TorusGeometry(.045,.009,5,12,Math.PI),faceDark,npc,[0,.59,-.235]);mouth.rotation.z=Math.PI;
+  const arms=[];
+  for(const side of [-1,1]){
+   const arm=new THREE.Group();arm.position.set(side*.23,.56,0);npc.add(arm);
+   mesh(new THREE.CapsuleGeometry(.065,.25,4,8),skinTone,arm,[side*.025,-.14,0]);
+   mesh(new THREE.SphereGeometry(.075,10,8),skinTone,arm,[side*.06,-.29,0]);
+   arms.push({pivot:arm,side});
+  }
+  const bobPhase=(row*count+i)*.73;
+  crowdGroups.push({npc,arms,bobPhase,baseY});
+ }
+}
+function animateCrowd(time){
+ for(const spectator of crowdGroups){
+  const wave=Math.sin(time*4.2+spectator.bobPhase);
+  spectator.npc.position.y=spectator.baseY+Math.abs(Math.sin(time*3.1+spectator.bobPhase))*.055;
+  spectator.npc.rotation.z=Math.sin(time*2.2+spectator.bobPhase)*.045;
+  for(const arm of spectator.arms){
+   arm.pivot.rotation.z=arm.side*(1.82+wave*.38);
+   arm.pivot.rotation.x=Math.sin(time*5+spectator.bobPhase+arm.side)*.28;
+  }
+ }
+}
 function makeFighter(team,x,yaw,skin,shorts,glove){
  const root=new THREE.Group();root.position.set(x,0,0);root.rotation.y=yaw;scene.add(root);
  const tone=team==='red'?mat(0x986044,.62):mat(0xb77b59,.62);
@@ -336,7 +378,7 @@ function moveFighter(f,dt,isPlayer){
  f.root.position.x=THREE.MathUtils.clamp(f.root.position.x,-4.4,4.4);
  f.root.position.z=THREE.MathUtils.clamp(f.root.position.z,-3.9,3.9);
 }
-let theta=.22,phi=.30,dist=10.8,down=false,lastX=0,lastY=0;function cameraUpdate(){camera.position.set(Math.sin(theta)*Math.cos(phi)*dist,Math.sin(phi)*dist+1,Math.cos(theta)*Math.cos(phi)*dist);camera.lookAt(0,1.12,0)}cameraUpdate();
+let theta=.22,phi=.30,dist=13.1,down=false,lastX=0,lastY=0;function cameraUpdate(){camera.position.set(Math.sin(theta)*Math.cos(phi)*dist,Math.sin(phi)*dist+1,Math.cos(theta)*Math.cos(phi)*dist);camera.lookAt(0,1.12,0)}cameraUpdate();
 renderer.domElement.addEventListener('pointerdown',e=>{down=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>down=false);renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;theta-=(e.clientX-lastX)*.008;phi=THREE.MathUtils.clamp(phi+(e.clientY-lastY)*.006,.12,1.15);lastX=e.clientX;lastY=e.clientY;cameraUpdate()});renderer.domElement.addEventListener('wheel',e=>{dist=THREE.MathUtils.clamp(dist+e.deltaY*.015,8,22);cameraUpdate()});
 function updateRagdoll(f,dt){
  if(f.ragdoll>0){
@@ -373,7 +415,7 @@ function updateRagdoll(f,dt){
  }else if(f.stun>0){f.stun=Math.max(0,f.stun-dt)}
  if(f.flash>0)f.flash=Math.max(0,f.flash-dt);
 }
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;if(active){moveFighter(selected,dt,true);moveFighter(selected===red?blue:red,dt,false);animateAttack(red,dt);animateAttack(blue,dt)}updateRagdoll(red,dt);updateRagdoll(blue,dt)
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;animateCrowd(elapsed);if(active){moveFighter(selected,dt,true);moveFighter(selected===red?blue:red,dt,false);animateAttack(red,dt);animateAttack(blue,dt)}updateRagdoll(red,dt);updateRagdoll(blue,dt)
 for(const f of [red,blue]){if(f.flash>0){f.root.traverse(o=>{if(o.isMesh&&o.material.emissive){o.material.emissive.setHex(0x55100a)}})}else f.root.traverse(o=>{if(o.isMesh&&o.material.emissive)o.material.emissive.setHex(0x000000)})}
 document.querySelector('#redbar').style.width=red.hp+'%';document.querySelector('#bluebar').style.width=blue.hp+'%';document.querySelector('#redtrail').style.width=red.hp+'%';document.querySelector('#bluetrail').style.width=blue.hp+'%';document.querySelector('#redhp').textContent=Math.ceil(red.hp);document.querySelector('#bluehp').textContent=Math.ceil(blue.hp);document.querySelector('#redstate').textContent=red.hp<=0?'KNOCKOUT':red.ragdoll>0?'STUNNED':'FIGHTING';document.querySelector('#bluestate').textContent=blue.hp<=0?'KNOCKOUT':blue.ragdoll>0?'STUNNED':'FIGHTING';renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
