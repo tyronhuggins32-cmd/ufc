@@ -84,34 +84,171 @@ for(let i=0;i<8;i++){
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));scene.add(new THREE.LineSegments(geo,wireMat));
 }
 
-// Every character is one smooth bean-shaped body: no arms, legs, hands, feet or neck.
-const beanProfile=[
- new THREE.Vector2(.025,0),new THREE.Vector2(.18,.015),new THREE.Vector2(.30,.07),
- new THREE.Vector2(.39,.19),new THREE.Vector2(.44,.37),new THREE.Vector2(.45,.58),
- new THREE.Vector2(.41,.79),new THREE.Vector2(.33,.98),new THREE.Vector2(.22,1.12),
- new THREE.Vector2(.10,1.19),new THREE.Vector2(.025,1.20)
-];
-const beanGeometry=new THREE.LatheGeometry(beanProfile,32);
-const white=mat(0xf8f1e6,.38),pupil=mat(0x171719,.32),mouthMat=mat(0x542a25,.65);
-function makeBean({color=0xb83e30,skin=0x986044,x=0,z=0,scale=1,eyeScale=1,smile=true}={}){
- const root=new THREE.Group();root.position.set(x,0,z);root.scale.setScalar(scale);scene.add(root);
- const bodyMat=mat(color,.58);
- const body=mesh(beanGeometry,bodyMat,root,[0,0,0]);body.scale.set(1,1,.9);
- // Soft glossy highlight gives the body a rounded jelly/bean finish.
- const highlight=mesh(new THREE.SphereGeometry(.19,20,16),mat(skin,.48),root,[-.15,.70,-.315]);
- highlight.scale.set(.75,1.35,.18);
- for(const side of [-1,1]){
-  mesh(new THREE.SphereGeometry(.064*eyeScale,16,12),white,root,[side*.115,.88,-.367]).scale.set(1,1,.35);
-  mesh(new THREE.SphereGeometry(.031*eyeScale,14,10),pupil,root,[side*.115,.88,-.389]).scale.set(1,1,.38);
-  mesh(new THREE.SphereGeometry(.009,8,6),white,root,[side*.125,.897,-.399]);
+// Compact bean torso with rounded head and articulated arms, hands, legs and feet.
+const beanProfile=[new THREE.Vector2(.025,0),new THREE.Vector2(.18,.015),new THREE.Vector2(.30,.07),new THREE.Vector2(.39,.19),new THREE.Vector2(.44,.37),new THREE.Vector2(.45,.58),new THREE.Vector2(.41,.79),new THREE.Vector2(.33,.98),new THREE.Vector2(.22,1.12),new THREE.Vector2(.10,1.19),new THREE.Vector2(.025,1.20)];
+const beanGeometry=new THREE.LatheGeometry(beanProfile,32),white=mat(0xf8f1e6,.38),pupil=mat(0x171719,.32),mouthMat=mat(0x542a25,.65),limbGeo=new THREE.CapsuleGeometry(.095,.25,5,10),lowerGeo=new THREE.CapsuleGeometry(.078,.23,5,10);
+function makeBean({color=0xb83e30,skin=0x986044,x=0,z=0,scale=1,eyeScale=1,smile=true}={}){const root=new THREE.Group();root.position.set(x,0,z);root.scale.setScalar(scale);scene.add(root);const bodyMat=mat(color,.58),skinMat=mat(skin,.58),shoeMat=mat(0x20252a,.72);const body=mesh(beanGeometry,bodyMat,root,[0,.22,0]);body.scale.set(.78,.88,.78);const hi=mesh(new THREE.SphereGeometry(.15,20,16),mat(0xffffff,.4),root,[-.12,.86,-.245]);hi.scale.set(.7,1.25,.16);mesh(new THREE.SphereGeometry(.255,24,18),skinMat,root,[0,1.43,-.005]).scale.set(.94,1.06,.9);for(const side of [-1,1]){mesh(new THREE.SphereGeometry(.057*eyeScale,16,12),white,root,[side*.09,1.47,-.224]).scale.set(1,1,.35);mesh(new THREE.SphereGeometry(.027*eyeScale,14,10),pupil,root,[side*.09,1.47,-.244]).scale.set(1,1,.38);}if(smile){const mo=mesh(new THREE.TorusGeometry(.055,.009,7,18,Math.PI),mouthMat,root,[0,1.34,-.239]);mo.rotation.z=Math.PI;}const arms=[],legs=[];for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.34,1.02,0);root.add(arm);mesh(limbGeo,skinMat,arm,[0,-.19,0]);const elbow=new THREE.Group();elbow.position.y=-.37;arm.add(elbow);mesh(lowerGeo,skinMat,elbow,[0,-.16,0]);mesh(new THREE.SphereGeometry(.105,14,10),skinMat,elbow,[0,-.34,-.015]);arms.push({pivot:arm,elbow,side});const leg=new THREE.Group();leg.position.set(side*.19,.48,0);root.add(leg);mesh(limbGeo,skinMat,leg,[0,-.18,0]);const knee=new THREE.Group();knee.position.y=-.35;leg.add(knee);mesh(lowerGeo,skinMat,knee,[0,-.15,0]);mesh(new THREE.SphereGeometry(.14,16,12),shoeMat,knee,[0,-.31,-.105]).scale.set(.9,.55,1.45);legs.push({pivot:leg,knee,side});}return {root,body,arms,legs};}
+// A full ring of bean spectators, each with a distinct shirt/body color and face.
+const crowdColors=[0xd44d3d,0x2d78b8,0xe1b84f,0x43845b,0x8a62b5,0xe1e0d8,0x29333a,0xd77da0,0xe08a42,0x54a7a0];
+const crowdSkins=[0x8d543c,0xb87958,0xd39a76,0x623b2d,0xe0b18c,0x9d6a4f];
+const crowd=[];
+for(let row=0;row<3;row++){
+ const radius=7.05+row*.72,baseY=.12+row*.12,count=24;
+ const rail=mesh(new THREE.TorusGeometry(radius,.13,7,96),mat([0x4a5050,0x555b5b,0x626767][row],.85),scene,[0,baseY,0]);rail.rotation.x=Math.PI/2;
+ for(let i=0;i<count;i++){
+  const angle=(i/count)*Math.PI*2+(row%2)*.065;
+  const x=Math.sin(angle)*radius,z=Math.cos(angle)*radius;
+  const rig=makeBean({color:crowdColors[(i+row*3)%crowdColors.length],skin:crowdSkins[(i*3+row)%crowdSkins.length],x,z,scale:.58+(row*.025),eyeScale:.72});rig.root.rotation.y=Math.atan2(x,z);crowd.push({bean:rig.root,rig,phase:(row*count+i)*.73,baseY:0});
  }
- if(smile){const smileMesh=mesh(new THREE.TorusGeometry(.065,.011,7,18,Math.PI),mouthMat,root,[0,.72,-.384]);smileMesh.rotation.z=Math.PI;}
- return root;
 }
 
-// Two main bean characters on the octagon, with no separate human anatomy.
-const redBean=makeBean({color:0xc94739,skin:0xf0a17c,x:-1.35,z:0,scale:1.35});
-const blueBean=makeBean({color:0x347fc1,skin:0x9bc8ed,x:1.35,z:0,scale:1.35});
+// Reusable impact visuals: bright contact sparks plus a spreading ground shock ring.
+const impactEffects=[];
+const sparkGeometry=new THREE.SphereGeometry(.035,7,6);
+function spawnImpact(position,color=0x9bd8ff,power=1){
+ const group=new THREE.Group();group.position.copy(position);scene.add(group);
+ const sparkMat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:1});
+ for(let i=0;i<14;i++){
+  const spark=new THREE.Mesh(sparkGeometry,sparkMat);
+  spark.position.set((Math.random()-.5)*.34,.12+Math.random()*.48,(Math.random()-.5)*.34);
+  const dir=new THREE.Vector3((Math.random()-.5)*2,.35+Math.random()*1.25,(Math.random()-.5)*2).normalize();
+  spark.userData.velocity=dir.multiplyScalar((2.1+Math.random()*2.8)*power);
+  group.add(spark);
+ }
+ const ringMat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.82,side:THREE.DoubleSide,depthWrite:false});
+ const ring=new THREE.Mesh(new THREE.RingGeometry(.18,.27,32),ringMat);
+ ring.rotation.x=-Math.PI/2;ring.position.y=.035;group.add(ring);
+ impactEffects.push({group,sparkMat,ringMat,ring,age:0,duration:.48+power*.12});
+ if(impactEffects.length>8){const old=impactEffects.shift();scene.remove(old.group);old.sparkMat.dispose();old.ringMat.dispose()}
+}
+function updateImpactEffects(dt){
+ for(let i=impactEffects.length-1;i>=0;i--){
+  const fx=impactEffects[i];fx.age+=dt;const life=Math.min(1,fx.age/fx.duration);
+  for(const spark of fx.group.children){
+   if(spark===fx.ring)continue;
+   spark.position.addScaledVector(spark.userData.velocity,dt);
+   spark.userData.velocity.y-=8.5*dt;
+   spark.scale.setScalar(Math.max(.01,1-life));
+  }
+  const spread=.7+life*3.4;fx.ring.scale.setScalar(spread);fx.ringMat.opacity=.82*(1-life);
+  fx.sparkMat.opacity=1-life;
+  if(life>=1){scene.remove(fx.group);fx.sparkMat.dispose();fx.ringMat.dispose();impactEffects.splice(i,1)}
+ }
+}
+// Physics and player input for the blue bean.
+const clock=new THREE.Clock();
+const velocity=new THREE.Vector3();
+const moveInput=new THREE.Vector2();
+let verticalVelocity=0,impactPulse=0,lastBeanImpact=-1,lastWallImpact=-1;
+const keys=Object.create(null);
+const controllerState=document.getElementById("controllerState");
+let activeGamepadIndex=null;
+window.addEventListener("gamepadconnected",e=>{activeGamepadIndex=e.gamepad.index;controllerState.textContent="CONTROLLER CONNECTED • LEFT STICK TO MOVE"});
+window.addEventListener("gamepaddisconnected",e=>{if(activeGamepadIndex===e.gamepad.index)activeGamepadIndex=null;controllerState.textContent="CONTROLLER: SEARCHING"});
+const pad=document.getElementById('movePad');
+const stick=document.getElementById('stick');
+let padPointer=null;
+addEventListener('keydown',e=>{
+ const key=e.key.toLowerCase();
+ if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){
+  keys[key]=true;
+  if(key.startsWith('arrow'))e.preventDefault();
+ }
+});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+addEventListener('blur',()=>{for(const key in keys)keys[key]=false});
+function updateStick(e){
+ const rect=pad.getBoundingClientRect();
+ const dx=e.clientX-(rect.left+rect.width/2);
+ const dy=e.clientY-(rect.top+rect.height/2);
+ const length=Math.hypot(dx,dy);
+ const scale=Math.min(1,39/(length||1));
+ const x=dx*scale,y=dy*scale;
+ moveInput.set(x/39,-y/39);
+ stick.style.transform='translate('+x+'px,'+y+'px)';
+}
+pad.addEventListener('pointerdown',e=>{
+ padPointer=e.pointerId;
+ pad.setPointerCapture(e.pointerId);
+ updateStick(e);
+ e.stopPropagation();
+});
+pad.addEventListener('pointermove',e=>{if(e.pointerId===padPointer)updateStick(e)});
+function releaseStick(e){
+ if(e.pointerId!==padPointer)return;
+ padPointer=null;
+ moveInput.set(0,0);
+ stick.style.transform='translate(0,0)';
+}
+pad.addEventListener('pointerup',releaseStick);
+pad.addEventListener('pointercancel',releaseStick);
+let theta=.22,phi=.34,dist=17.8,dragging=false,lastX=0,lastY=0;
+function cameraUpdate(){camera.position.set(Math.sin(theta)*Math.cos(phi)*dist,Math.sin(phi)*dist+2,Math.cos(theta)*Math.cos(phi)*dist);camera.lookAt(0,1.0,0)}
+cameraUpdate();
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointerup',()=>dragging=false);
+renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;theta-=(e.clientX-lastX)*.008;phi=THREE.MathUtils.clamp(phi+(e.clientY-lastY)*.006,.12,1.15);lastX=e.clientX;lastY=e.clientY;cameraUpdate()});
+renderer.domElement.addEventListener('wheel',e=>{dist=THREE.MathUtils.clamp(dist+e.deltaY*.015,11,28);cameraUpdate()},{passive:true});
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033),t=clock.elapsedTime;
+ // Read a real Bluetooth/USB gamepad every frame; the standard left stick is axes 0 and 1.
+ let padX=0,padY=0;
+ const pads=navigator.getGamepads?navigator.getGamepads():[];
+ let gamepad=activeGamepadIndex!==null?pads[activeGamepadIndex]:null;
+ if(!gamepad){gamepad=Array.from(pads).find(p=>p&&p.connected)||null;if(gamepad)activeGamepadIndex=gamepad.index}
+ if(gamepad){
+  const deadzone=.16;
+  padX=Math.abs(gamepad.axes[0]||0)>deadzone?gamepad.axes[0]:0;
+  padY=Math.abs(gamepad.axes[1]||0)>deadzone?-(gamepad.axes[1]||0):0;
+  // D-pad fallback for controllers without usable analog axes.
+  if(gamepad.buttons[14]?.pressed)padX=-1;
+  if(gamepad.buttons[15]?.pressed)padX=1;
+  if(gamepad.buttons[12]?.pressed)padY=1;
+  if(gamepad.buttons[13]?.pressed)padY=-1;
+  controllerState.textContent="CONTROLLER CONNECTED • LEFT STICK TO MOVE";
+ }
+ // Combine keyboard, touchscreen joystick and gamepad input in camera-relative directions.
+ let inputX=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveInput.x+padX;
+ let inputY=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)+moveInput.y+padY;
+ const inputLength=Math.hypot(inputX,inputY);if(inputLength>1){inputX/=inputLength;inputY/=inputLength}
+ const ix=inputX*Math.cos(theta)-inputY*Math.sin(theta);
+ const iz=-inputX*Math.sin(theta)-inputY*Math.cos(theta);
+ const il=Math.hypot(inputX,inputY);
+ const accel=13.5,topSpeed=4.2;
+ velocity.x+=ix*accel*dt;velocity.z+=iz*accel*dt;
+ const drag=Math.exp(-(il>.06?1.9:5.8)*dt);velocity.x*=drag;velocity.z*=drag;
+ const speed=Math.hypot(velocity.x,velocity.z);if(speed>topSpeed){velocity.x*=topSpeed/speed;velocity.z*=topSpeed/speed}
+ blueBean.position.x+=velocity.x*dt;blueBean.position.z+=velocity.z*dt;
+ // Keep the character inside all eight sides of the octagon with a soft, bouncy impact.
+ const arenaR=5.22,margin=.58*1.35;
+ for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4,nx=Math.cos(a),nz=Math.sin(a),limit=arenaR-margin,distToEdge=blueBean.position.x*nx+blueBean.position.z*nz;if(distToEdge>limit){blueBean.position.x-=(distToEdge-limit)*nx;blueBean.position.z-=(distToEdge-limit)*nz;const vn=velocity.x*nx+velocity.z*nz;if(vn>0){velocity.x-=1.58*vn*nx;velocity.z-=1.58*vn*nz;if(t-lastWallImpact>.16&&vn>1.0){lastWallImpact=t;impactPulse=Math.min(1,impactPulse+vn*.12);spawnImpact(new THREE.Vector3(blueBean.position.x,.04,blueBean.position.z),0x9bd8ff,Math.min(1.5,vn/3))}}}}
+ // Solid-body collision against the red bean: resolve overlap and transfer momentum.
+ const dx=blueBean.position.x-redBean.position.x,dz=blueBean.position.z-redBean.position.z,d=Math.hypot(dx,dz),minD=1.12;
+ if(d<minD&&d>.0001){const nx=dx/d,nz=dz/d,overlap=minD-d;blueBean.position.x+=nx*overlap;blueBean.position.z+=nz*overlap;const vn=velocity.x*nx+velocity.z*nz;if(vn<0){const hitSpeed=-vn;velocity.x-=1.82*vn*nx;velocity.z-=1.82*vn*nz;if(t-lastBeanImpact>.2&&hitSpeed>.7){lastBeanImpact=t;impactPulse=Math.min(1,impactPulse+hitSpeed*.2);spawnImpact(new THREE.Vector3((blueBean.position.x+redBean.position.x)*.5,.12,(blueBean.position.z+redBean.position.z)*.5),0xffc28a,Math.min(1.7,hitSpeed/2.4));verticalVelocity=Math.max(verticalVelocity,Math.min(4.8,hitSpeed*.48))}}}
+ // Springy vertical response: collisions kick the bean upward, gravity brings it back down.
+ verticalVelocity-=17.5*dt;
+ blueBean.position.y+=verticalVelocity*dt;
+ if(blueBean.position.y<0){
+  blueBean.position.y=0;
+  if(verticalVelocity< -1.25){verticalVelocity=-verticalVelocity*.27;impactPulse=Math.max(impactPulse,.22)}
+  else verticalVelocity=0;
+ }
+ impactPulse=Math.max(0,impactPulse-dt*2.9);
+ updateImpactEffects(dt);
+ // Ground contact and inertial lean/squash make movement feel weighty.
+ const moving=Math.min(1,Math.hypot(velocity.x,velocity.z)/topSpeed);
+ const targetYaw=Math.atan2(velocity.x,velocity.z);if(moving>.025){let diff=((targetYaw-blueBean.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;blueBean.rotation.y+=diff*Math.min(1,dt*10)}
+ blueBean.rotation.z=THREE.MathUtils.lerp(blueBean.rotation.z,-velocity.x*.045,Math.min(1,dt*7));
+ blueBean.rotation.x=THREE.MathUtils.lerp(blueBean.rotation.x,velocity.z*.045,Math.min(1,dt*7));
+ const impactSquash=1-Math.min(.2,speed*.018)-impactPulse*.16;const stretch=1+Math.max(0,verticalVelocity)*.018;blueBean.scale.y=THREE.MathUtils.lerp(blueBean.scale.y,1.35*impactSquash*stretch,Math.min(1,dt*16));blueBean.scale.x=THREE.MathUtils.lerp(blueBean.scale.x,1.35*(1+(1-impactSquash)*.48),Math.min(1,dt*16));blueBean.scale.z=blueBean.scale.x;
+ const gait=Math.min(1,Math.hypot(velocity.x,velocity.z)/2),stride=Math.sin(t*11)*gait;for(const l of blueRig.arms){l.pivot.rotation.z=l.side*(.08+stride*.48);l.elbow.rotation.z=-l.side*.12;}for(const l of blueRig.legs){l.pivot.rotation.x=stride*l.side*.48;l.knee.rotation.x=Math.max(0,-stride*l.side)*.65;}for(const c of crowd){c.bean.position.y=Math.abs(Math.sin(t*2.8+c.phase))*.035;c.bean.rotation.z=Math.sin(t*2.1+c.phase)*.025;for(const l of c.rig.arms)l.pivot.rotation.z=l.side*(.08+Math.sin(t*2+c.phase)*.12);}
+ renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+}catch(error){showLoadError(error);console.error('UFC game startup failed:',error)}
+</script>
+</body>
+</htmlconst redRig=makeBean({color:0xc94739,skin:0xf0a17c,x:-1.35,z:0,scale:1.12});const blueRig=makeBean({color:0x347fc1,skin:0x9bc8ed,x:1.35,z:0,scale:1.12});const redBean=redRig.root,blueBean=blueRig.root;
 
 // A full ring of bean spectators, each with a distinct shirt/body color and face.
 const crowdColors=[0xd44d3d,0x2d78b8,0xe1b84f,0x43845b,0x8a62b5,0xe1e0d8,0x29333a,0xd77da0,0xe08a42,0x54a7a0];
