@@ -109,7 +109,7 @@ const crowdSkins=[0x8d543c,0xb87958,0xd39a76,0x623b2d,0xe0b18c,0x9d6a4f];
 const crowdProfile=[new THREE.Vector2(.13,0),new THREE.Vector2(.20,.08),new THREE.Vector2(.25,.25),new THREE.Vector2(.27,.48),new THREE.Vector2(.24,.68),new THREE.Vector2(.17,.82),new THREE.Vector2(.07,.88),new THREE.Vector2(.015,.87)];
 const crowdShirtMats=crowdShirts.map(color=>mat(color,.82)),crowdSkinMats=crowdSkins.map(color=>mat(color,.72));
 const crowdFaceDark=mat(0x211c1a,.8),crowdEyeWhite=mat(0xf4eee2,.5);
-const crowdBodyGeo=crowdBodyGeo,crowdArmGeo=new THREE.CapsuleGeometry(.065,.25,4,8),crowdHandGeo=new THREE.SphereGeometry(.075,10,8),crowdEyeGeo=new THREE.SphereGeometry(.022,8,6),crowdPupilGeo=new THREE.SphereGeometry(.011,7,5),crowdMouthGeo=new THREE.TorusGeometry(.045,.009,5,12,Math.PI);
+const crowdBodyGeo=new THREE.LatheGeometry(crowdProfile,18),crowdArmGeo=new THREE.CapsuleGeometry(.065,.25,4,8),crowdHandGeo=new THREE.SphereGeometry(.075,10,8),crowdEyeGeo=new THREE.SphereGeometry(.022,8,6),crowdPupilGeo=new THREE.SphereGeometry(.011,7,5),crowdMouthGeo=new THREE.TorusGeometry(.045,.009,5,12,Math.PI);
 for(let row=0;row<3;row++){
  const radius=7.05+row*.72,baseY=.34+row*.38,count=18;
  const rail=mesh(new THREE.TorusGeometry(radius,.13,7,96),mat([0x4a5050,0x555b5b,0x626767][row],.85),scene,[0,baseY-.13,0]);rail.rotation.x=Math.PI/2;
@@ -117,7 +117,7 @@ for(let row=0;row<3;row++){
   const angle=(i/count)*Math.PI*2+(row%2)*.065;
   const npc=new THREE.Group();npc.position.set(Math.sin(angle)*radius,baseY,Math.cos(angle)*radius);npc.rotation.y=Math.atan2(npc.position.x,npc.position.z);scene.add(npc);
   const shirt=crowdShirtMats[(i+row*3)%crowdShirtMats.length],skinTone=crowdSkinMats[(i*3+row)%crowdSkinMats.length];
-  const body=mesh(new THREE.LatheGeometry(crowdProfile,18),shirt,npc,[0,0,0]);body.scale.set(1,1,1);
+  const body=mesh(crowdBodyGeo,shirt,npc,[0,0,0]);body.scale.set(1,1,1);
   for(const side of [-1,1]){
    const eye=mesh(crowdEyeGeo,crowdEyeWhite,npc,[side*.075,.69,-.225]);eye.scale.set(1,1,.45);
    mesh(crowdPupilGeo,crowdFaceDark,npc,[side*.075,.69,-.237]);
