@@ -107,27 +107,31 @@ const crowdGroups=[];
 const crowdShirts=[0xd44d3d,0x2d78b8,0xe1b84f,0x43845b,0x8a62b5,0xe1e0d8,0x29333a,0xd77da0];
 const crowdSkins=[0x8d543c,0xb87958,0xd39a76,0x623b2d,0xe0b18c,0x9d6a4f];
 const crowdProfile=[new THREE.Vector2(.13,0),new THREE.Vector2(.20,.08),new THREE.Vector2(.25,.25),new THREE.Vector2(.27,.48),new THREE.Vector2(.24,.68),new THREE.Vector2(.17,.82),new THREE.Vector2(.07,.88),new THREE.Vector2(.015,.87)];
+const crowdShirtMats=crowdShirts.map(color=>mat(color,.82)),crowdSkinMats=crowdSkins.map(color=>mat(color,.72));
+const crowdFaceDark=mat(0x211c1a,.8),crowdEyeWhite=mat(0xf4eee2,.5);
+const crowdBodyGeo=crowdBodyGeo,crowdArmGeo=new THREE.CapsuleGeometry(.065,.25,4,8),crowdHandGeo=new THREE.SphereGeometry(.075,10,8),crowdEyeGeo=new THREE.SphereGeometry(.022,8,6),crowdPupilGeo=new THREE.SphereGeometry(.011,7,5),crowdMouthGeo=new THREE.TorusGeometry(.045,.009,5,12,Math.PI);
 for(let row=0;row<3;row++){
- const radius=7.05+row*.72,baseY=.34+row*.38,count=24;
+ const radius=7.05+row*.72,baseY=.34+row*.38,count=18;
  const rail=mesh(new THREE.TorusGeometry(radius,.13,7,96),mat([0x4a5050,0x555b5b,0x626767][row],.85),scene,[0,baseY-.13,0]);rail.rotation.x=Math.PI/2;
  for(let i=0;i<count;i++){
   const angle=(i/count)*Math.PI*2+(row%2)*.065;
   const npc=new THREE.Group();npc.position.set(Math.sin(angle)*radius,baseY,Math.cos(angle)*radius);npc.rotation.y=Math.atan2(npc.position.x,npc.position.z);scene.add(npc);
-  const shirt=mat(crowdShirts[(i+row*3)%crowdShirts.length],.82),skinTone=mat(crowdSkins[(i*3+row)%crowdSkins.length],.72),faceDark=mat(0x211c1a,.8),eyeWhite=mat(0xf4eee2,.5);
+  const shirt=crowdShirtMats[(i+row*3)%crowdShirtMats.length],skinTone=crowdSkinMats[(i*3+row)%crowdSkinMats.length];
   const body=mesh(new THREE.LatheGeometry(crowdProfile,18),shirt,npc,[0,0,0]);body.scale.set(1,1,1);
   for(const side of [-1,1]){
-   const eye=mesh(new THREE.SphereGeometry(.022,8,6),eyeWhite,npc,[side*.075,.69,-.225]);eye.scale.set(1,1,.45);
-   mesh(new THREE.SphereGeometry(.011,7,5),faceDark,npc,[side*.075,.69,-.237]);
+   const eye=mesh(crowdEyeGeo,crowdEyeWhite,npc,[side*.075,.69,-.225]);eye.scale.set(1,1,.45);
+   mesh(crowdPupilGeo,crowdFaceDark,npc,[side*.075,.69,-.237]);
   }
-  const mouth=mesh(new THREE.TorusGeometry(.045,.009,5,12,Math.PI),faceDark,npc,[0,.59,-.235]);mouth.rotation.z=Math.PI;
+  const mouth=mesh(crowdMouthGeo,crowdFaceDark,npc,[0,.59,-.235]);mouth.rotation.z=Math.PI;
   const arms=[];
   for(const side of [-1,1]){
    const arm=new THREE.Group();arm.position.set(side*.23,.56,0);npc.add(arm);
-   mesh(new THREE.CapsuleGeometry(.065,.25,4,8),skinTone,arm,[side*.025,-.14,0]);
-   mesh(new THREE.SphereGeometry(.075,10,8),skinTone,arm,[side*.06,-.29,0]);
+   mesh(crowdArmGeo,skinTone,arm,[side*.025,-.14,0]);
+   mesh(crowdHandGeo,skinTone,arm,[side*.06,-.29,0]);
    arms.push({pivot:arm,side});
   }
   const bobPhase=(row*count+i)*.73;
+  npc.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
   crowdGroups.push({npc,arms,bobPhase,baseY});
  }
 }
