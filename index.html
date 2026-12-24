@@ -103,8 +103,8 @@ function makeBean({color=0xb83e30,skin=0x986044,x=0,z=0,scale=1,eyeScale=1,smile
 }
 
 // Two main bean characters on the octagon, with no separate human anatomy.
-makeBean({color:0xc94739,skin:0xf0a17c,x:-1.35,z:0,scale:1.35});
-makeBean({color:0x347fc1,skin:0x9bc8ed,x:1.35,z:0,scale:1.35});
+const redBean=makeBean({color:0xc94739,skin:0xf0a17c,x:-1.35,z:0,scale:1.35});
+const blueBean=makeBean({color:0x347fc1,skin:0x9bc8ed,x:1.35,z:0,scale:1.35});
 
 // A full ring of bean spectators, each with a distinct shirt/body color and face.
 const crowdColors=[0xd44d3d,0x2d78b8,0xe1b84f,0x43845b,0x8a62b5,0xe1e0d8,0x29333a,0xd77da0,0xe08a42,0x54a7a0];
@@ -122,8 +122,48 @@ for(let row=0;row<3;row++){
  }
 }
 
-// The crowd gently bounces and sways to cheer; the two arena beans stay still.
+// Physics and player input for the blue bean.
 const clock=new THREE.Clock();
+const velocity=new THREE.Vector3();
+const moveInput=new THREE.Vector2();
+const keys=Object.create(null);
+const pad=document.getElementById('movePad');
+const stick=document.getElementById('stick');
+let padPointer=null;
+addEventListener('keydown',e=>{
+ const key=e.key.toLowerCase();
+ if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){
+  keys[key]=true;
+  if(key.startsWith('arrow'))e.preventDefault();
+ }
+});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+addEventListener('blur',()=>{for(const key in keys)keys[key]=false});
+function updateStick(e){
+ const rect=pad.getBoundingClientRect();
+ const dx=e.clientX-(rect.left+rect.width/2);
+ const dy=e.clientY-(rect.top+rect.height/2);
+ const length=Math.hypot(dx,dy);
+ const scale=Math.min(1,39/(length||1));
+ const x=dx*scale,y=dy*scale;
+ moveInput.set(x/39,-y/39);
+ stick.style.transform='translate('+x+'px,'+y+'px)';
+}
+pad.addEventListener('pointerdown',e=>{
+ padPointer=e.pointerId;
+ pad.setPointerCapture(e.pointerId);
+ updateStick(e);
+ e.stopPropagation();
+});
+pad.addEventListener('pointermove',e=>{if(e.pointerId===padPointer)updateStick(e)});
+function releaseStick(e){
+ if(e.pointerId!==padPointer)return;
+ padPointer=null;
+ moveInput.set(0,0);
+ stick.style.transform='translate(0,0)';
+}
+pad.addEventListener('pointerup',releaseStick);
+pad.addEventListener('pointercancel',releaseStick);
 let theta=.22,phi=.34,dist=17.8,dragging=false,lastX=0,lastY=0;
 function cameraUpdate(){camera.position.set(Math.sin(theta)*Math.cos(phi)*dist,Math.sin(phi)*dist+2,Math.cos(theta)*Math.cos(phi)*dist);camera.lookAt(0,1.0,0)}
 cameraUpdate();
